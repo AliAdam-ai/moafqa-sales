@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
+<script src="pm.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
 /* VOICE work: a sales manager's money tool for Moafqa Real Estate, calm and exact
@@ -137,6 +138,80 @@ body.ro .ed-only,body:not(.ad) .ad-only{display:none!important}
 .modal .lbox{max-width:420px}
 .loading{padding:60px;text-align:center;color:var(--mute)}
 
+/* ===== التبويبات + متابعة باقي المشاريع ===== */
+.tabs{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px;background:var(--card);border-bottom:1px solid var(--line);padding:6px max(4vw,16px)}
+.tabs .who{margin:0}
+.tabw{display:flex;gap:4px;flex-wrap:wrap}
+.tabw a,.pmnav a{color:var(--ink);text-decoration:none;padding:9px 16px;font-weight:700;border-bottom:3px solid transparent;min-height:44px;display:inline-flex;align-items:center}
+.tabw a.on,.pmnav a.on{border-color:var(--gold);color:var(--gold)}
+.pmnav{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px;border-bottom:1px solid var(--line)}
+#v_pm a{color:var(--gold)}
+#v_pm .pcard,#v_pm .alerts a{color:var(--ink)}
+.sum,.mon{min-width:760px}
+.sum th,.sum td,.mon th,.mon td{border:1px solid var(--line);text-align:center;padding:8px 10px}
+.sum thead th,.mon thead th{color:var(--ink);font-weight:700;font-size:14px;white-space:normal}
+.stg{background:var(--gold);color:var(--card)!important}
+.gh{background:var(--hov)}
+.kh{background:light-dark(#e9edf6,#262b36)}
+.rh{background:var(--hov);font-weight:700;white-space:nowrap}
+.sum td.num,.mon td.num{text-align:center}
+.tot{font-weight:700}
+.b{font-weight:700}
+.z{color:var(--line)}
+.mon .mh{background:var(--card);font-size:17px;min-width:110px}
+.mon .mh small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.mon tr.me td,.mon tr.me th{border-bottom:2px solid var(--edge)}
+.mon td.r,.mon th.r{color:light-dark(#2e7d32,#7fd18a)}
+.mon td.s,.mon th.s{color:var(--dn)}
+.mon td.det{text-align:start;font-size:13px;min-width:160px;white-space:nowrap}
+.tag.r{background:light-dark(#e3f2e4,#1f3a22)}
+.tag.s{background:var(--dnbg)}
+.sth{margin:22px 0 8px;font-size:18px;color:var(--gold)}
+.pgrp{margin-bottom:16px}
+.pgn{display:block;margin-bottom:8px}
+.ghd{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.ghd .pgn{margin:0}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.pcard{display:block;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);padding:12px 14px;text-decoration:none}
+.pcard:hover{background:var(--hov)}
+.pcard b{font-size:18px}
+.pcard small{display:block;color:var(--mute);font-size:13px;margin-bottom:8px}
+.pcard .prog{width:100%}
+.alerts a{display:block;padding:10px 14px;border-bottom:1px solid var(--line);text-decoration:none}
+.alerts a:hover{background:var(--hov)}
+.alerts a::before{content:"⚠ ";color:var(--dn)}
+.cnt{font-size:14px;background:var(--dnbg);color:var(--dn);padding:2px 9px;vertical-align:middle}
+.phead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+.phead h2{margin-top:0}
+.pnote{background:var(--hov);padding:8px 12px;margin:6px 0}
+.pk{margin:14px 0}
+.pk b{font-size:clamp(18px,2vw,24px);white-space:normal}
+.pd{min-width:1300px}
+.pd td{padding:6px 6px;font-size:15px}
+.pd tr.st-s td{background:light-dark(#f3f1ec,#1d1a15)}
+.pd tr.st-r td{background:light-dark(#fbf5e8,#2a2418)}
+.pd .ti{width:120px}.pd .ni{width:72px}.pd .pi{width:112px}.pd .bi{width:130px}
+.pd input[type=date]{width:150px}
+.pd .kn{display:flex;gap:4px}
+.pd .tag{display:block;margin-top:3px;font-size:12px}
+.pd .si{min-width:92px}
+@media(max-width:760px){.pd{min-width:0}.pd .ti,.pd .pi,.pd .bi,.pd input[type=date]{width:58%}}
+@media print{
+  .no-print,.tabs,.bar,.who,button{display:none!important}
+  body{padding:0;background:#fff;font-size:12px}
+  .band{padding:8px 0}
+  .top{border-bottom-width:2px}
+  .brand img{height:56px}
+  h1{font-size:22px}
+  .scroll{overflow:visible}
+  .sum,.mon,.pd,.units{min-width:0!important;font-size:11px}
+  .pd td,.pd th{padding:4px 5px}
+  .pd input,.pd select{border:0;padding:0;min-height:0;background:transparent;width:auto!important;appearance:none;-webkit-appearance:none}
+  .pd input[type=date]::-webkit-calendar-picker-indicator{display:none}
+  a{color:inherit!important;text-decoration:none}
+  .pcard{break-inside:avoid}
+  @page{size:A4 landscape;margin:10mm}
+}
 </style>
 </head>
 <body>
@@ -183,9 +258,9 @@ const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,live=false;
 const hist=[];
-function layout(){app.innerHTML=`<header class="band top"><div class="wrap">
+function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع المشاريع</a><a href="#pm" data-t="pm">متابعة باقي المشاريع</a></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
 <div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة بيع المشاريع</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
-<div class="who" id="who"></div><p class="find" id="find"></p><p class="hint" id="hint"></p>
+<p class="find" id="find"></p><p class="hint" id="hint"></p>
 <div class="kpis" id="kpis"></div></div></header>
 <section class="band"><div class="wrap">
 <h2>لوحة المشاريع</h2>
@@ -226,7 +301,7 @@ function layout(){app.innerHTML=`<header class="band top"><div class="wrap">
 <div class="tools"><button type="button" id="aud_r">تحديث السجل</button></div>
 <div class="panel scroll"><table class="audit"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>العنصر</th><th>التفاصيل</th></tr></thead><tbody id="aud"></tbody></table></div>
 </div></section>
-<div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div>`;}
+<div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div>`;}
 function renderFilters(){
   const ls=locs();$('flw').hidden=ls.length<2;if(fl&&!ls.includes(fl))fl='';
   $('fl').innerHTML='<option value="">كل المواقع</option>'+ls.map(l=>`<option${l===fl?' selected':''} value="${esc(l)}">${esc(l)}</option>`).join('');
@@ -482,7 +557,7 @@ const fv=(k,v)=>v==null||v===''?'—':['p36','p5','p7','actual'].includes(k)?(+v
 async function loadAudit(){
   if(ME.role!=='admin')return;
   try{
-    const rows=chk(await sb.from('audit_log').select('*').order('at',{ascending:false}).limit(300));
+    const rows=chk(await sb.from('audit_log').select('*').in('tbl',['projects','units']).order('at',{ascending:false}).limit(300));
     const nm=names(),pm=PM();
     const what=r=>{const x=r.new_row||r.old_row||{};if(r.tbl==='projects')return 'مشروع '+(x.no??'')+(x.name?' · '+esc(x.name):'');
       const p=pm[x.project_id];return (p?pn(p)+' · ':'')+esc(nm[x.id]||x.kind||'')+(x.plot?' · قطعة '+esc(x.plot):'')};
@@ -564,9 +639,14 @@ async function start(){
   layout();wire();
   $('who').innerHTML=`<span>أهلًا <b>${esc(ME.full_name||ME.username)}</b></span><span class="rl ${ME.role}">${RL[ME.role]}</span><button type="button" id="mypw">تغيير كلمة المرور</button><button type="button" id="out">خروج</button>`;
   $('mypw').onclick=()=>pwDialog(null);
-  $('out').onclick=async()=>{if(dirty||syncing)await sync();await sb.auth.signOut();location.reload()};
+  $('out').onclick=async()=>{if(dirty||syncing)await sync();if(window.PM.busy())await window.PM.sync();await sb.auth.signOut();location.reload()};
   if(ME.role==='admin'){wireAdmin();loadUsers();loadAudit()}
   all();subscribe();
+  const tab=()=>{const pm=location.hash.startsWith('#pm');$('v_old').hidden=pm;$('v_pm').hidden=!pm;
+    for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',(a.dataset.t==='pm')===pm);
+    document.title=(pm?'متابعة باقي المشاريع':'متابعة بيع المشاريع')+' | موافقة العقارية';if(pm)window.PM.show();scrollTo(0,0)};
+  window.PM.mount({sb,ME,RO,LOGO,chk,ar,root:$('v_pm')});
+  addEventListener('hashchange',tab);tab();
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&started)location.reload()});
 if(!CFG.url||!CFG.key||/PUT_/.test(CFG.url+CFG.key))app.innerHTML='<div class="loading">لم يتم ضبط إعدادات الاتصال (config.js).</div>';else start();
