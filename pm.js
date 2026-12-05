@@ -182,7 +182,6 @@ function vSum(){
 <p class="note">اضغط على أي مشروع لفتح تفاصيله وخريطة وحداته.</p>
 <div class="board2">${board||'<p class="empty">مفيش مشاريع بالفلتر ده.</p>'}</div>
 ${al.length?`<h2>تنبيهات على البيانات <span class="cnt">${al.length}</span></h2><p class="note">حاجات محتاجة مراجعة. اضغط على التنبيه لفتح المشروع.</p><div class="panel alerts">${al.map(a=>`<a href="#pm/p/${encodeURIComponent(a.u.project_id)}">${a.t}</a>`).join('')}</div>`:''}
-<details class="classic"><summary>عرض جدول التقرير بالشكل التقليدي (زي الإكسل)</summary>${sheetHTML()}</details>
 </div></section>`;
   for(const b of R().querySelectorAll('.chip'))b.onclick=()=>{SF[b.dataset.k]=b.dataset.v;vSum()};
 }
@@ -228,17 +227,10 @@ function vMonth(){
 </div>
 <div class="panel chartp"><div class="chh"><b>الحجز والبيع شهريًا</b><div class="lgd"><span><i class="r"></i>اتحجز</span><span><i class="s"></i>اتباع</span><span><i class="ln"></i>المتاح آخر الشهر</span></div></div><div class="mchart" id="m_ch"></div></div>
 <h2>شهر بشهر</h2><div class="mcards">${mcards}</div>
-<details class="classic"><summary>عرض جدول الحركة بالشكل التقليدي (زي الإكسل)</summary>
-<div class="tools no-print" style="margin-top:10px"><label>العرض<select id="m_b"><option value="group"${M.by==='group'?' selected':''}>حسب المجموعة</option><option value="project"${M.by==='project'?' selected':''}>حسب المشروع</option></select></label>
-${M.by==='project'?`<label class="chk"><input type="checkbox" id="m_h"${M.hide?' checked':''}> إخفاء المشاريع المباعة بالكامل</label>`:''}</div>
-<div class="panel scroll"><table class="mon" data-x="الحركة-الشهرية"><thead>${h1}</tr>${h2}</tr></thead><tbody>${body}</tbody></table></div></details>
 <h2>حركة الفترة بالتفصيل</h2><p class="note">لتعديل أي تاريخ أو سعر افتح المشروع.</p>
-<div class="panel scroll"><table class="mv"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المشروع</th><th>الوحدة</th><th class="num">السعر</th><th>المشتري</th></tr></thead><tbody>${mv.map(x=>`<tr><td class="num">${L(x.d)}</td><td><span class="tag ${x.t==='بيع'?'s':'r'}">${x.t}</span></td><td><a href="#pm/p/${encodeURIComponent(x.u.project_id)}">${pname(pm[x.u.project_id])}</a></td><td>${esc(ulabel(x.u))}</td><td class="num">${x.u.price?f(x.u.price):'—'}</td><td>${esc(x.u.buyer)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">مفيش حجز أو بيع في الفترة دي.</td></tr>'}</tbody></table></div>
+<div class="panel scroll"><table class="mv" data-x="حركة-الفترة"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المشروع</th><th>الوحدة</th><th class="num">السعر</th><th>المشتري</th></tr></thead><tbody>${mv.map(x=>`<tr><td class="num">${L(x.d)}</td><td><span class="tag ${x.t==='بيع'?'s':'r'}">${x.t}</span></td><td><a href="#pm/p/${encodeURIComponent(x.u.project_id)}">${pname(pm[x.u.project_id])}</a></td><td>${esc(ulabel(x.u))}</td><td class="num">${x.u.price?f(x.u.price):'—'}</td><td>${esc(x.u.buyer)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">مفيش حجز أو بيع في الفترة دي.</td></tr>'}</tbody></table></div>
 </div></section>`;
-  $('m_f').onchange=e=>{M.from=e.target.value;vMonth()};$('m_t').onchange=e=>{M.to=e.target.value;vMonth()};$('m_b').onchange=e=>{M.by=e.target.value;vMonth()};
-  if($('m_h'))$('m_h').onchange=e=>{M.hide=e.target.checked;MO=true;vMonth()};
-  $('m_b').addEventListener('change',()=>{MO=true});
-  const det=R().querySelector('details.classic');if(MO)det.open=true;det.ontoggle=()=>{MO=det.open};
+  $('m_f').onchange=e=>{M.from=e.target.value;vMonth()};$('m_t').onchange=e=>{M.to=e.target.value;vMonth()};
   chart($('m_ch'),MD);
 }
 let MO=false,chRO=null;
