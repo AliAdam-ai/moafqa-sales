@@ -1,7 +1,20 @@
 // تشغيل البرنامج كتطبيق: تسجيل الـ service worker وزرار "تثبيت التطبيق"
 (function () {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    const hadSW = !!navigator.serviceWorker.controller;
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+      // يدوّر على نسخة جديدة كل ما البرنامج يرجع قدام المستخدم
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}) });
+    }).catch(() => {}));
+    // لما نسخة جديدة من البرنامج تشتغل: شريط صغير "في تحديث جديد"
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadSW || document.getElementById('pwa-upd')) return;
+      const u = document.createElement('div'); u.id = 'pwa-upd'; u.dir = 'rtl'; u.setAttribute('role', 'status');
+      u.style.cssText = 'position:fixed;top:12px;inset-inline:12px;max-width:480px;margin-inline:auto;z-index:10001;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:#0d7680;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.2);font:14px/1.6 \'IBM Plex Sans Arabic\',system-ui,sans-serif';
+      u.innerHTML = '<span style="flex:1">في تحديث جديد للبرنامج.</span><button type="button" style="font:inherit;cursor:pointer;border:0;border-radius:8px;padding:4px 12px;background:#fff;color:#0d7680">تحديث الآن</button>';
+      u.querySelector('button').onclick = () => location.reload();
+      document.body.appendChild(u);
+    });
   }
   // تنبيه لو النت فاصل: الواجهة بتفتح، لكن البيانات محتاجة اتصال
   function net() {
