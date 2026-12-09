@@ -1,0 +1,45 @@
+// Service worker لبرنامج متابعة بيع المشاريع
+// بيخزّن واجهة البرنامج بس (الصفحة والسكربتات والأيقونات) عشان يفتح بسرعة ويشتغل كتطبيق.
+// البيانات نفسها مش بتتخزن هنا: أي طلب لقاعدة البيانات (Supabase) بيروح للنت مباشرة.
+const VERSION = 'v1';
+const SHELL = 'moafqa-shell-' + VERSION;
+const LIBS = 'moafqa-libs-' + VERSION;
+const CORE = ['./', 'index.html', 'config.js', 'pm.js', 'pwa.js', 'logo.png', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
+const LIB_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(k => k.startsWith('moafqa-') && k !== SHELL && k !== LIBS).map(k => caches.delete(k))
+  )).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // ملفات البرنامج نفسه: من النت الأول عشان أي تحديث يظهر فورًا، ولو مفيش نت من النسخة المحفوظة
+  if (url.origin === self.location.origin) {
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then(c => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })
+      .then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined))
+      .then(r => r || Response.error())));
+    return;
+  }
+
+  // مكتبات ثابتة (Supabase JS بإصدار محدد، والخطوط): من المحفوظ الأول
+  if (LIB_HOSTS.includes(url.hostname)) {
+    e.respondWith(caches.open(LIBS).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+      return res;
+    }))));
+  }
+  // أي حاجة تانية (قاعدة البيانات وتسجيل الدخول) مش بنلمسها
+});
