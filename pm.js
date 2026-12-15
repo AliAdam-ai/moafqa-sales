@@ -386,7 +386,7 @@ ${STAGES.map(st=>{const x=ps.filter(p=>p.stage===st);return x.length?`<p class="
   $('pm_main').innerHTML=`<section class="band"><div class="wrap"><h2>المشاريع</h2><p class="note">اضغط على المشروع لعرض تفاصيله.</p>
 ${ro?'':'<div class="tools no-print"><button type="button" class="pri" id="l_np">+ مشروع جديد</button><button type="button" id="l_ng">+ مجموعة جديدة</button></div>'}
 <div id="pd_form"></div>${html||'<p class="empty">لا توجد مجموعات بعد.</p>'}
-${C.ME.role==='admin'?'<h2>سجل التعديلات</h2><p class="note">آخر التعديلات على متابعة باقي المشاريع (للمدير فقط).</p><div class="tools no-print"><button type="button" id="l_au">عرض السجل</button></div><div class="panel scroll" id="l_aud"></div>':''}
+${C.OWN?'<h2>سجل التعديلات</h2><p class="note">آخر التعديلات على متابعة باقي المشاريع (لصاحب البرنامج فقط).</p><div class="tools no-print"><button type="button" id="l_au">عرض السجل</button></div><div class="panel scroll" id="l_aud"></div>':''}
 </div></section>`;
   if(!ro){$('l_np').onclick=()=>projForm(null);$('l_ng').onclick=()=>groupForm(null);
     for(const b of R().querySelectorAll('.ge'))b.onclick=()=>groupForm(GM()[b.dataset.g])}
