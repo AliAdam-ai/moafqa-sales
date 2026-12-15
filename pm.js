@@ -83,7 +83,7 @@ function route(){const h=location.hash.replace(/^#/,'').split('/');return{v:h[1]
 function go(h){if(location.hash!==h)location.hash=h;else show()}
 function shell(){
   R().innerHTML=`<header class="band top"><div class="wrap">
-<div class="brand"><img src="${C.LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة باقي المشاريع</h1><p class="sub">المشاريع الجاهزة وتحت التنفيذ: المباع والمحجوز والمتاح، على مستوى كل المشاريع وشهريًا.</p></div></div>
+<div class="brand"><img src="${C.LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة المشاريع</h1><p class="sub">المشاريع الجاهزة وتحت التنفيذ: المباع والمحجوز والمتاح، على مستوى كل المشاريع وشهريًا.</p></div></div>
 <nav class="pmnav no-print" id="pm_nav"><a href="#pm">الملخص</a><a href="#pm/month">الحركة الشهرية</a><a href="#pm/list">المشاريع</a></nav>
 <div class="kpis" id="pm_k"></div></div></header>
 <main id="pm_main"></main>
@@ -386,7 +386,7 @@ ${STAGES.map(st=>{const x=ps.filter(p=>p.stage===st);return x.length?`<p class="
   $('pm_main').innerHTML=`<section class="band"><div class="wrap"><h2>المشاريع</h2><p class="note">اضغط على المشروع لعرض تفاصيله.</p>
 ${ro?'':'<div class="tools no-print"><button type="button" class="pri" id="l_np">+ مشروع جديد</button><button type="button" id="l_ng">+ مجموعة جديدة</button></div>'}
 <div id="pd_form"></div>${html||'<p class="empty">لا توجد مجموعات بعد.</p>'}
-${C.OWN?'<h2>سجل التعديلات</h2><p class="note">آخر التعديلات على متابعة باقي المشاريع (لصاحب البرنامج فقط).</p><div class="tools no-print"><button type="button" id="l_au">عرض السجل</button></div><div class="panel scroll" id="l_aud"></div>':''}
+${C.OWN?'<h2>سجل التعديلات</h2><p class="note">آخر التعديلات على متابعة المشاريع (لصاحب البرنامج فقط).</p><div class="tools no-print"><button type="button" id="l_au">عرض السجل</button></div><div class="panel scroll" id="l_aud"></div>':''}
 </div></section>`;
   if(!ro){$('l_np').onclick=()=>projForm(null);$('l_ng').onclick=()=>groupForm(null);
     for(const b of R().querySelectorAll('.ge'))b.onclick=()=>groupForm(GM()[b.dataset.g])}
@@ -481,7 +481,7 @@ async function init(){
   try{await load();loaded=true;subscribe()}
   catch(e){const m=(e&&(e.message||''))+' '+(e&&e.code||'');
     loadErr=/pm_|42P01|PGRST20|schema cache|does not exist/i.test(m)?
-      (C.ME.role==='admin'?'قسم "متابعة باقي المشاريع" محتاج تشغيل ملف التحديث (pm_setup.sql) مرة واحدة في Supabase. افتح <a href="https://supabase.com/dashboard/project/xthbcpedtdwuxklrtfrg/sql/new" target="_blank" rel="noopener">محرر SQL</a> والصق الملف واضغط Run، وبعدين اعمل تحديث للصفحة.':'القسم ده لسه بيتجهز. كلّم مدير البرنامج.')
+      (C.ME.role==='admin'?'قسم "متابعة المشاريع" محتاج تشغيل ملف التحديث (pm_setup.sql) مرة واحدة في Supabase. افتح <a href="https://supabase.com/dashboard/project/xthbcpedtdwuxklrtfrg/sql/new" target="_blank" rel="noopener">محرر SQL</a> والصق الملف واضغط Run، وبعدين اعمل تحديث للصفحة.':'القسم ده لسه بيتجهز. كلّم مدير البرنامج.')
       :esc(C.ar(e))+' <button type="button" onclick="location.reload()">إعادة المحاولة</button>'}
   show();
 }

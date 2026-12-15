@@ -2,7 +2,7 @@
 // بيخزّن واجهة البرنامج بس (الصفحة والسكربتات والأيقونات) عشان يفتح بسرعة ويشتغل كتطبيق.
 // البيانات نفسها مش بتتخزن هنا: أي طلب لقاعدة البيانات (Supabase) بيروح للنت مباشرة.
 // زوّد الرقم ده مع أي تحديث مهم عشان المستخدمين يشوفوا شريط "في تحديث جديد"
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = 'moafqa-shell-' + VERSION;
 const LIBS = 'moafqa-libs-' + VERSION;
 const CORE = ['./', 'index.html', 'config.js', 'pm.js', 'pwa.js', 'logo.png', 'manifest.webmanifest',
