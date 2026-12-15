@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>متابعة بيع المشاريع | موافقة العقارية</title>
+<title>متابعة بيع مشاريع يذبل | موافقة العقارية</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#b0843e">
@@ -456,8 +456,8 @@ const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
 const hist=[];
-function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع المشاريع</a><a href="#pm" data-t="pm">متابعة باقي المشاريع</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
-<div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة بيع المشاريع</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
+function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع مشاريع يذبل</a><a href="#pm" data-t="pm">متابعة المشاريع</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
+<div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة بيع مشاريع يذبل</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
 <p class="find" id="find"></p><p class="hint" id="hint"></p>
 <div class="kpis" id="kpis"></div></div></header>
 <section class="band"><div class="wrap">
@@ -487,7 +487,7 @@ function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a
 </div></section>
 <div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div><div id="v_log" hidden><section class="band own-only" id="logs"><div class="wrap">
 <h2>سجل التعديلات</h2>
-<p class="note">كل التعديلات على متابعة بيع المشاريع: مين عدّل إيه وإمتى. (سجل متابعة باقي المشاريع موجود جوه تبويبه.)</p>
+<p class="note">كل التعديلات على متابعة بيع مشاريع يذبل: مين عدّل إيه وإمتى. (سجل متابعة المشاريع موجود جوه تبويبه.)</p>
 <div class="lfil"><label>بحث<input id="lq" type="search" placeholder="مشروع، قطعة، سعر…"></label>
 <label>المستخدم<select id="lu_f"><option value="">الكل</option></select></label>
 <label>العملية<select id="la_f"><option value="">الكل</option><option value="INSERT">إضافة</option><option value="UPDATE">تعديل</option><option value="DELETE">حذف</option></select></label>
@@ -860,7 +860,7 @@ async function start(){
   $('out').onclick=async()=>{if(dirty||syncing)await sync();if(window.PM.busy())await window.PM.sync();await sb.auth.signOut();location.reload()};
   if(ME.role==='admin'){wireAdmin();if(OWN)loadUsers()}
   all();subscribe();
-  const TT={old:'متابعة بيع المشاريع',pm:'متابعة باقي المشاريع',log:'سجل التعديلات',users:'المستخدمين والصلاحيات'};
+  const TT={old:'متابعة بيع مشاريع يذبل',pm:'متابعة المشاريع',log:'سجل التعديلات',users:'المستخدمين والصلاحيات'};
   const tab=()=>{const h=location.hash;let t=h.startsWith('#pm')?'pm':h.startsWith('#log')?'log':h.startsWith('#users')?'users':'old';
     if((t==='log'||t==='users')&&!OWN)t='old';
     for(const k in TT)$('v_'+k).hidden=k!==t;
