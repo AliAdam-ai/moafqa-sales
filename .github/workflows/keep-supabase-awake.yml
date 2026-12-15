@@ -28,17 +28,18 @@ jobs:
           URL=$(grep -oE "url:[[:space:]]*'[^']+'" config.js | sed -E "s/.*'([^']+)'/\1/")
           KEY=$(grep -oE "key:[[:space:]]*'[^']+'" config.js | sed -E "s/.*'([^']+)'/\1/")
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "::error::مش لاقي الرابط أو المفتاح في config.js"; exit 1; fi
-          for TABLE in projects app_settings; do
+          # needs_setup دالة قراءة بس، متاحة من غير تسجيل دخول وبتعمل استعلام حقيقي على قاعدة البيانات
+          for FN in needs_setup; do
             for TRY in 1 2 3 4 5; do
-              CODE=$(curl -s -o /tmp/out.json -w '%{http_code}' --max-time 30 \
-                "$URL/rest/v1/$TABLE?select=*&limit=1" \
-                -H "apikey: $KEY" || echo 000)
-              echo "$TABLE محاولة $TRY: HTTP $CODE"
+              CODE=$(curl -s -o /tmp/out.json -w '%{http_code}' --max-time 30 -X POST \
+                "$URL/rest/v1/rpc/$FN" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}' || echo 000)
+              echo "$FN محاولة $TRY: HTTP $CODE"
               if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then break; fi
-              if [ "$TRY" = 5 ]; then echo "::error::قاعدة البيانات ما ردتش ($TABLE: HTTP $CODE). لو متوقفة افتحها من لوحة Supabase."; cat /tmp/out.json; exit 1; fi
+              if [ "$TRY" = 5 ]; then echo "::error::قاعدة البيانات ما ردتش ($FN: HTTP $CODE). لو متوقفة افتحها من لوحة Supabase."; cat /tmp/out.json; exit 1; fi
               sleep 30
             done
           done
+          echo "الرد: $(cat /tmp/out.json)"
           echo "✅ قاعدة البيانات ردت بنجاح $(date -u)"
 
       - name: إعادة تفعيل المهمة (ضد الإيقاف التلقائي بعد 60 يوم)
