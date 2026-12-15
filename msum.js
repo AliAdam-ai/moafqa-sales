@@ -206,9 +206,9 @@ async function pdf(btn){
 function render(){if(dlg&&dlg.open)dlg.querySelector('.ms-doc').innerHTML=body()}
 function open(){
   if(!dlg){dlg=document.createElement('dialog');dlg.className='msum';dlg.setAttribute('aria-labelledby','ms_t');
-    dlg.innerHTML='<div class="ms-bar"><strong>ملخص الإدارة</strong><div><span class="ms-msg" role="status" aria-live="polite"></span>'+(ME&&ME.owner?'<button type="button" class="pri" data-a="pdf">تنزيل PDF</button>':'<button type="button" class="pri" data-a="dl">تنزيل الملخص</button>')+'<button type="button" data-a="x">إغلاق</button></div></div><div class="ms-doc"></div>';
+    dlg.innerHTML='<div class="ms-bar"><strong>ملخص الإدارة</strong><div><span class="ms-msg" role="status" aria-live="polite"></span>'+'<button type="button" class="pri" data-a="pdf">تنزيل PDF</button>'+'<button type="button" data-a="x">إغلاق</button></div></div><div class="ms-doc"></div>';
     dlg.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
-      if(b.dataset.a==='x')dlg.close();else if(b.dataset.a==='pdf')pdf(b);else if(window.__save)window.__save('ملخص-الإدارة-'+iso(new Date())+'.html',new Blob([file()],{type:'text/html;charset=utf-8'}))});
+      if(b.dataset.a==='x')dlg.close();else if(b.dataset.a==='pdf')pdf(b)});
     document.body.appendChild(dlg)}
   dlg.querySelector('.ms-doc').innerHTML=body();
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
