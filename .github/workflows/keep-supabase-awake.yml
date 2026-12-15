@@ -1,0 +1,49 @@
+# يمنع توقف قاعدة بيانات Supabase (الخطة المجانية بتتوقف بعد 7 أيام من غير نشاط)
+# بيشتغل كل 3 أيام لوحده، ويقدر يتشغل يدوي من تبويب Actions.
+name: إبقاء قاعدة البيانات شغالة
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'   # كل 3 أيام الساعة 6:17 صباحًا UTC (8:17 بتوقيت مصر)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # عشان المهمة تعيد تفعيل نفسها وما تتقفلش بعد 60 يوم من غير تعديلات في الريبو
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: config.js
+          sparse-checkout-cone-mode: false
+
+      - name: طلب حقيقي لقاعدة البيانات
+        run: |
+          set -u
+          # بنقرا الرابط والمفتاح العام من config.js عشان يفضلوا متزامنين مع البرنامج
+          URL=$(grep -oE "url:[[:space:]]*'[^']+'" config.js | sed -E "s/.*'([^']+)'/\1/")
+          KEY=$(grep -oE "key:[[:space:]]*'[^']+'" config.js | sed -E "s/.*'([^']+)'/\1/")
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "::error::مش لاقي الرابط أو المفتاح في config.js"; exit 1; fi
+          for TABLE in projects app_settings; do
+            for TRY in 1 2 3 4 5; do
+              CODE=$(curl -s -o /tmp/out.json -w '%{http_code}' --max-time 30 \
+                "$URL/rest/v1/$TABLE?select=*&limit=1" \
+                -H "apikey: $KEY" || echo 000)
+              echo "$TABLE محاولة $TRY: HTTP $CODE"
+              if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then break; fi
+              if [ "$TRY" = 5 ]; then echo "::error::قاعدة البيانات ما ردتش ($TABLE: HTTP $CODE). لو متوقفة افتحها من لوحة Supabase."; cat /tmp/out.json; exit 1; fi
+              sleep 30
+            done
+          done
+          echo "✅ قاعدة البيانات ردت بنجاح $(date -u)"
+
+      - name: إعادة تفعيل المهمة (ضد الإيقاف التلقائي بعد 60 يوم)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-supabase-awake.yml/enable" && echo "تم" || echo "تعذر إعادة التفعيل (مش مشكلة)"
