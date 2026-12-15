@@ -456,7 +456,7 @@ const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
 const hist=[];
-function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع المشاريع</a><a href="#pm" data-t="pm">متابعة باقي المشاريع</a><a href="#log" data-t="log" class="ad-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
+function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع المشاريع</a><a href="#pm" data-t="pm">متابعة باقي المشاريع</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
 <div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة بيع المشاريع</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
 <p class="find" id="find"></p><p class="hint" id="hint"></p>
 <div class="kpis" id="kpis"></div></div></header>
@@ -485,7 +485,7 @@ function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a
 <div class="plist" id="pl"></div>
 
 </div></section>
-<div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div><div id="v_log" hidden><section class="band ad-only" id="logs"><div class="wrap">
+<div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div><div id="v_log" hidden><section class="band own-only" id="logs"><div class="wrap">
 <h2>سجل التعديلات</h2>
 <p class="note">كل التعديلات على متابعة بيع المشاريع: مين عدّل إيه وإمتى. (سجل متابعة باقي المشاريع موجود جوه تبويبه.)</p>
 <div class="lfil"><label>بحث<input id="lq" type="search" placeholder="مشروع، قطعة، سعر…"></label>
@@ -730,7 +730,7 @@ async function refresh(){
   needLoad=false;
   try{await load()}catch(e){return}
   if(busyInput()||form){pendRender=true;renderDash();return}
-  all();if(ME.role==='admin'&&logOn())loadAudit();
+  all();if(OWN&&logOn())loadAudit();
 }
 let rt=null;const kick=()=>{clearTimeout(rt);rt=setTimeout(refresh,600)};
 function subscribe(){
@@ -759,7 +759,7 @@ const fv=(k,v)=>v==null||v===''?'—':['p36','p5','p7','actual'].includes(k)?(+v
 let AUD=null,audN=50;const LPG=50;
 const logOn=()=>location.hash.startsWith('#log');
 async function loadAudit(){
-  if(ME.role!=='admin')return;
+  if(!OWN)return;
   try{
     AUD=chk(await sb.from('audit_log').select('*').in('tbl',['projects','units']).order('at',{ascending:false}).limit(2000));
     const us=[...new Set(AUD.map(r=>r.user_name||'النظام'))],sel=$('lu_f'),cur=sel.value;
@@ -862,7 +862,7 @@ async function start(){
   all();subscribe();
   const TT={old:'متابعة بيع المشاريع',pm:'متابعة باقي المشاريع',log:'سجل التعديلات',users:'المستخدمين والصلاحيات'};
   const tab=()=>{const h=location.hash;let t=h.startsWith('#pm')?'pm':h.startsWith('#log')?'log':h.startsWith('#users')?'users':'old';
-    if(t==='log'&&ME.role!=='admin'||t==='users'&&!OWN)t='old';
+    if((t==='log'||t==='users')&&!OWN)t='old';
     for(const k in TT)$('v_'+k).hidden=k!==t;
     for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.t===t);
     document.title=TT[t]+' | موافقة العقارية';if(t==='pm')window.PM.show();if(t==='log'){audN=LPG;loadAudit()}if(t==='users')loadUsers();scrollTo(0,0)};
@@ -873,7 +873,7 @@ async function start(){
    pop.onclick=e=>{e.stopPropagation();const b=e.target.closest('.skino');if(!b)return;cur=applySkin(b.dataset.k);try{localStorage.setItem(key,cur)}catch(x){}draw();window.PM.show()};
    document.addEventListener('click',()=>{if(!pop.hidden){pop.hidden=true;btn.setAttribute('aria-expanded','false')}});
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){pop.hidden=true;btn.focus()}});}
-  window.PM.mount({sb,ME,RO,LOGO,chk,ar,root:$('v_pm')});
+  window.PM.mount({sb,ME,RO,OWN,LOGO,chk,ar,root:$('v_pm')});
   addEventListener('hashchange',tab);tab();
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&started)location.reload()});
