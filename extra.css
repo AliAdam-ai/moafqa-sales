@@ -115,6 +115,12 @@ dialog.msum::backdrop{background:rgba(0,0,0,.4)}
 .ms-leg i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;vertical-align:-1px}
 .ms-foot{margin-top:28px;font-size:13px;color:var(--ms-mute);border-top:1px solid var(--ms-line);padding-top:10px}
 .ms-foot p{margin:0 0 4px}
+.ms-pdf{position:absolute;left:-30000px;top:0;width:760px;background:#fff;--ms-bg:#fff}
+.ms-pdf .ms-doc{max-width:none;margin:0;padding:0 0 4px;width:760px;background:#fff}
+.ms-pdf .ms-panel{overflow:visible}
+.ms-pdf .ms-sec{margin-top:0;padding-top:28px}
+.ms-bar .ms-msg{font-size:14px;color:var(--ms-mute)}
+.ms-bar button[disabled]{opacity:.6;cursor:progress}
 @media print{@page{size:A4;margin:12mm}.ms-file{background:#fff}.ms-doc{padding:0;max-width:none}.ms-sec{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* إظهار وإخفاء الأجزاء لكل مستخدم */
 nav.tabs a.fh{display:none!important}

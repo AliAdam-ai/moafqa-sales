@@ -1,7 +1,7 @@
 /* ملخص الإدارة: صفحة واحدة بأهم الأرقام وقائمة دخل مشاريع يذبل. بيقرأ البيانات بس، ومش بيغيّر أي حاجة. */
 (function(){
 'use strict';
-const CSS=".tabw .msumb{color:var(--ink);background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 16px;font:inherit;font-weight:700;min-height:44px;width:auto;margin:0;display:inline-flex;align-items:center;cursor:pointer}\n.tabw .msumb:hover{color:var(--gold)}\n.tabw .msumb:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}\ndialog.msum{--ms-card:var(--card);--ms-bg:var(--bg);--ms-ink:var(--ink);--ms-mute:var(--mute);--ms-line:var(--line);--ms-gold:var(--gold);--ms-up:var(--up);--ms-dn:var(--dn);--ms-hov:var(--hov);\n width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:0;border:0;background:var(--ms-bg);color:var(--ms-ink);font:16px/1.55 \"IBM Plex Sans Arabic\",Tahoma,\"Segoe UI\",sans-serif}\ndialog.msum::backdrop{background:rgba(0,0,0,.4)}\n.ms-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--ms-card);border-bottom:1px solid var(--ms-line);padding:8px max(4vw,16px)}\n.ms-bar strong{font-size:17px}\n.ms-bar div{display:flex;gap:8px}\n.ms-bar button{min-height:40px;padding:0 16px;font:inherit;font-size:15px;border:1px solid var(--ms-ink);background:transparent;color:var(--ms-ink);cursor:pointer;width:auto;margin:0;border-radius:0}\n.ms-bar button.pri{background:var(--ms-gold);border-color:var(--ms-gold);color:var(--ms-card);font-weight:700}\n.ms-bar button:focus-visible{outline:2px solid var(--ms-gold);outline-offset:2px}\n.ms-file{--ms-card:#fff;--ms-bg:#f6f4ef;--ms-ink:#1d1b18;--ms-mute:#66615a;--ms-line:#e6e1d8;--ms-gold:#b0843e;--ms-up:#0d7680;--ms-dn:#990f3d;--ms-hov:#faf7f1;\n margin:0;background:var(--ms-bg);color:var(--ms-ink);font:15px/1.55 \"IBM Plex Sans Arabic\",Tahoma,\"Segoe UI\",sans-serif}\n.ms-doc{max-width:980px;margin:0 auto;padding:24px max(4vw,16px) 48px}\n.ms-doc *{box-sizing:border-box}\n.ms-head{border-bottom:4px solid var(--ms-gold);padding-bottom:14px;margin-bottom:20px}\n.ms-head h1{font-size:clamp(26px,3.6vw,36px);line-height:1.15;margin:0 0 4px}\n.ms-head p{margin:0;color:var(--ms-mute)}\n.ms-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--ms-line);border:1px solid var(--ms-line)}\n.ms-kpi{background:var(--ms-card);padding:14px 16px}\n.ms-kpi span{display:block;font-size:13px;color:var(--ms-mute)}\n.ms-kpi b{display:block;font-size:clamp(20px,2.2vw,26px);line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}\n.ms-kpi small{font-size:13px;color:var(--ms-mute)}\n.ms-kpi b.neg{color:var(--ms-dn)}\n.ms-alert{margin:12px 0 0;font-size:14px;color:var(--ms-ink);border-inline-start:4px solid var(--ms-dn);background:var(--ms-card);padding:8px 12px}\n.ms-sec{margin-top:30px;break-inside:avoid}\n.ms-sec h2{font-size:21px;margin:0 0 2px}\n.ms-sec .ms-note{font-size:14px;color:var(--ms-mute);margin:0 0 10px}\n.ms-panel{background:var(--ms-card);border:1px solid var(--ms-line);overflow-x:auto}\n.ms-doc table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}\n.ms-doc th,.ms-doc td{padding:8px 12px;border-bottom:1px solid var(--ms-line);text-align:start;white-space:nowrap}\n.ms-doc th{font-size:13px;color:var(--ms-mute);font-weight:500}\n.ms-doc td.n,.ms-doc th.n{text-align:end}\n.ms-is tr.sub td{font-weight:700;border-top:1px solid var(--ms-ink)}\n.ms-is tr.tot td{font-weight:700;font-size:17px;border-top:2px solid var(--ms-gold);border-bottom:3px double var(--ms-ink);background:var(--ms-hov)}\n.ms-is tr.pct td{color:var(--ms-mute)}\n.ms-is th.ex,.ms-is td.ex{border-inline-start:2px solid var(--ms-line)}\n.ms-is td.df{font-weight:700}\n.ms-is td.lb{white-space:normal;min-width:180px}\n.neg{color:var(--ms-dn)}\n.ms-bars{display:grid;grid-template-columns:minmax(120px,max-content) 1fr minmax(150px,max-content);gap:6px 12px;align-items:center;padding:14px 16px}\n.ms-bars .nm b{display:block;font-weight:700}\n.ms-bars .nm small{display:block;font-size:12px;color:var(--ms-mute);max-width:260px;white-space:normal;line-height:1.35}\n.ms-trk{position:relative;height:18px}\n.ms-trk .z{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ms-mute)}\n.ms-trk .b{position:absolute;top:2px;height:14px;background:var(--ms-up);border-radius:0 4px 4px 0}\n.ms-trk .b.neg{background:var(--ms-dn);border-radius:4px 0 0 4px}\n.ms-bars .v{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}\n.ms-bars .v small{color:var(--ms-mute)}\n.ms-stk{display:flex;gap:2px;height:12px;min-width:120px}\n.ms-stk i{display:block;height:100%}\n.ms-stk i.s{background:var(--ms-gold)}\n.ms-stk i.r{background:repeating-linear-gradient(135deg,var(--ms-gold) 0 3px,transparent 3px 6px);outline:1px solid var(--ms-gold);outline-offset:-1px}\n.ms-stk i.a{background:transparent;outline:1px solid var(--ms-mute);outline-offset:-1px}\n.ms-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--ms-mute);padding:10px 16px 0}\n.ms-leg i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;vertical-align:-1px}\n.ms-foot{margin-top:28px;font-size:13px;color:var(--ms-mute);border-top:1px solid var(--ms-line);padding-top:10px}\n.ms-foot p{margin:0 0 4px}\n@media print{@page{size:A4;margin:12mm}.ms-file{background:#fff}.ms-doc{padding:0;max-width:none}.ms-sec{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}\n";
+const CSS=".tabw .msumb{color:var(--ink);background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 16px;font:inherit;font-weight:700;min-height:44px;width:auto;margin:0;display:inline-flex;align-items:center;cursor:pointer}\n.tabw .msumb:hover{color:var(--gold)}\n.tabw .msumb:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}\ndialog.msum{--ms-card:var(--card);--ms-bg:var(--bg);--ms-ink:var(--ink);--ms-mute:var(--mute);--ms-line:var(--line);--ms-gold:var(--gold);--ms-up:var(--up);--ms-dn:var(--dn);--ms-hov:var(--hov);\n width:100%;max-width:100%;height:100%;max-height:100%;margin:0;padding:0;border:0;background:var(--ms-bg);color:var(--ms-ink);font:16px/1.55 \"IBM Plex Sans Arabic\",Tahoma,\"Segoe UI\",sans-serif}\ndialog.msum::backdrop{background:rgba(0,0,0,.4)}\n.ms-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;background:var(--ms-card);border-bottom:1px solid var(--ms-line);padding:8px max(4vw,16px)}\n.ms-bar strong{font-size:17px}\n.ms-bar div{display:flex;gap:8px}\n.ms-bar button{min-height:40px;padding:0 16px;font:inherit;font-size:15px;border:1px solid var(--ms-ink);background:transparent;color:var(--ms-ink);cursor:pointer;width:auto;margin:0;border-radius:0}\n.ms-bar button.pri{background:var(--ms-gold);border-color:var(--ms-gold);color:var(--ms-card);font-weight:700}\n.ms-bar button:focus-visible{outline:2px solid var(--ms-gold);outline-offset:2px}\n.ms-file{--ms-card:#fff;--ms-bg:#f6f4ef;--ms-ink:#1d1b18;--ms-mute:#66615a;--ms-line:#e6e1d8;--ms-gold:#b0843e;--ms-up:#0d7680;--ms-dn:#990f3d;--ms-hov:#faf7f1;\n margin:0;background:var(--ms-bg);color:var(--ms-ink);font:15px/1.55 \"IBM Plex Sans Arabic\",Tahoma,\"Segoe UI\",sans-serif}\n.ms-doc{max-width:980px;margin:0 auto;padding:24px max(4vw,16px) 48px}\n.ms-doc *{box-sizing:border-box}\n.ms-head{border-bottom:4px solid var(--ms-gold);padding-bottom:14px;margin-bottom:20px}\n.ms-head h1{font-size:clamp(26px,3.6vw,36px);line-height:1.15;margin:0 0 4px}\n.ms-head p{margin:0;color:var(--ms-mute)}\n.ms-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--ms-line);border:1px solid var(--ms-line)}\n.ms-kpi{background:var(--ms-card);padding:14px 16px}\n.ms-kpi span{display:block;font-size:13px;color:var(--ms-mute)}\n.ms-kpi b{display:block;font-size:clamp(20px,2.2vw,26px);line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}\n.ms-kpi small{font-size:13px;color:var(--ms-mute)}\n.ms-kpi b.neg{color:var(--ms-dn)}\n.ms-alert{margin:12px 0 0;font-size:14px;color:var(--ms-ink);border-inline-start:4px solid var(--ms-dn);background:var(--ms-card);padding:8px 12px}\n.ms-sec{margin-top:30px;break-inside:avoid}\n.ms-sec h2{font-size:21px;margin:0 0 2px}\n.ms-sec .ms-note{font-size:14px;color:var(--ms-mute);margin:0 0 10px}\n.ms-panel{background:var(--ms-card);border:1px solid var(--ms-line);overflow-x:auto}\n.ms-doc table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}\n.ms-doc th,.ms-doc td{padding:8px 12px;border-bottom:1px solid var(--ms-line);text-align:start;white-space:nowrap}\n.ms-doc th{font-size:13px;color:var(--ms-mute);font-weight:500}\n.ms-doc td.n,.ms-doc th.n{text-align:end}\n.ms-is tr.sub td{font-weight:700;border-top:1px solid var(--ms-ink)}\n.ms-is tr.tot td{font-weight:700;font-size:17px;border-top:2px solid var(--ms-gold);border-bottom:3px double var(--ms-ink);background:var(--ms-hov)}\n.ms-is tr.pct td{color:var(--ms-mute)}\n.ms-is th.ex,.ms-is td.ex{border-inline-start:2px solid var(--ms-line)}\n.ms-is td.df{font-weight:700}\n.ms-is td.lb{white-space:normal;min-width:180px}\n.neg{color:var(--ms-dn)}\n.ms-bars{display:grid;grid-template-columns:minmax(120px,max-content) 1fr minmax(150px,max-content);gap:6px 12px;align-items:center;padding:14px 16px}\n.ms-bars .nm b{display:block;font-weight:700}\n.ms-bars .nm small{display:block;font-size:12px;color:var(--ms-mute);max-width:260px;white-space:normal;line-height:1.35}\n.ms-trk{position:relative;height:18px}\n.ms-trk .z{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ms-mute)}\n.ms-trk .b{position:absolute;top:2px;height:14px;background:var(--ms-up);border-radius:0 4px 4px 0}\n.ms-trk .b.neg{background:var(--ms-dn);border-radius:4px 0 0 4px}\n.ms-bars .v{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}\n.ms-bars .v small{color:var(--ms-mute)}\n.ms-stk{display:flex;gap:2px;height:12px;min-width:120px}\n.ms-stk i{display:block;height:100%}\n.ms-stk i.s{background:var(--ms-gold)}\n.ms-stk i.r{background:repeating-linear-gradient(135deg,var(--ms-gold) 0 3px,transparent 3px 6px);outline:1px solid var(--ms-gold);outline-offset:-1px}\n.ms-stk i.a{background:transparent;outline:1px solid var(--ms-mute);outline-offset:-1px}\n.ms-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--ms-mute);padding:10px 16px 0}\n.ms-leg i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;vertical-align:-1px}\n.ms-foot{margin-top:28px;font-size:13px;color:var(--ms-mute);border-top:1px solid var(--ms-line);padding-top:10px}\n.ms-foot p{margin:0 0 4px}\n.ms-pdf{position:absolute;left:-30000px;top:0;width:760px;background:#fff;--ms-bg:#fff}\n.ms-pdf .ms-doc{max-width:none;margin:0;padding:0 0 4px;width:760px;background:#fff}\n.ms-pdf .ms-panel{overflow:visible}\n.ms-pdf .ms-sec{margin-top:0;padding-top:28px}\n.ms-bar .ms-msg{font-size:14px;color:var(--ms-mute)}\n.ms-bar button[disabled]{opacity:.6;cursor:progress}\n@media print{@page{size:A4;margin:12mm}.ms-file{background:#fff}.ms-doc{padding:0;max-width:none}.ms-sec{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}\n";
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=n=>Math.round(+n||0).toLocaleString('en-US');
 const L=x=>'<bdi dir="ltr">'+x+'</bdi>';
@@ -109,7 +109,7 @@ function body(){
     kpi('وحدات محجوزة',L(f(M.T.r)),'بقيمة '+L(f(M.T.rv))+' ريال')+
     kpi('وحدات متاحة',L(f(M.T.a)),'بالحد الأدنى '+L(f(M.T.av))+' ريال')+
     kpi('صافي ربح يذبل المتوقع',L(sg(A.net)),pc(A.cost?A.net/A.cost:null)+' من التكلفة',A.net<0)+'</div>';
-  if(od)h+='<p class="ms-alert">'+(od.n===1?'فيه حجز واحد':'فيه '+L(od.n)+' حجوزات')+'، وأقدمها '+esc(od.top.unit)+' في '+esc(od.top.proj)+' من '+L(od.top.days)+' يوم'+(od.top.buyer?'':' ومن غير اسم مشتري')+'.</p>';
+  if(od)h+='<p class="ms-alert">'+(od.n===1?'فيه حجز واحد: ':'فيه '+L(od.n)+' حجوزات، وأقدمها ')+esc(od.top.unit)+' في '+esc(od.top.proj)+' من '+L(od.top.days)+' يوم'+(od.top.buyer?'':' ومن غير اسم مشتري')+'.</p>';
   h+='<section class="ms-sec"><h2>قائمة الدخل لمشاريع يذبل</h2><p class="ms-note">المباع والمحجوز بسعر البيع الفعلي، ولو مفيش سعر فعلي متسجل بسعر الـ 5%. والمتاح بسعر الـ 5%. المتوقع هو كل الوحدات بسعر الـ 5% زي ملف الأسعار المقترحة، والفرق هو الإجمالي ناقص المتوقع.</p><div class="ms-panel">'+isTable(O.S)+'</div>'+
     (O.miss.length?'<p class="ms-note">'+L(O.miss.length)+' وحدة مش داخلة في القائمة لأن تكلفتها مش متسجلة: '+esc(O.miss.slice(0,6).join('، '))+(O.miss.length>6?' وغيرها':'')+'.</p>':'')+'</section>';
   h+='<section class="ms-sec"><h2>صافي الربح لكل مشروع</h2><p class="ms-note">الرقم الصغير نسبة صافي الربح من التكلفة.</p><div class="ms-panel">'+bars(O.P)+'</div></section>';
@@ -121,12 +121,73 @@ function body(){
 
 let ME=null,dlg=null;
 function file(){return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملخص الإدارة '+iso(new Date())+'</title><style>'+CSS+'</style></head><body class="ms-file"><div class="ms-doc">'+body()+'</div></body></html>'}
+/* تنزيل الملخص PDF: بنرسم الصفحة بنفس التصميم وبنقسمها على صفحات A4 من غير ما نقطع قسم أو صف في النص */
+const LIB={shot:['https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/dist/index.js','sha384-5Ua3TI0kiMYH8QdNy+vc5IWS3MTa2DzQEm/uKFDQ+/biJctek9hiSP6moIm2PVog'],
+  pdf:['https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3']};
+const loaded={};
+function lib(k){return loaded[k]||(loaded[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB[k][0];s.integrity=LIB[k][1];s.crossOrigin='anonymous';
+  s.onload=ok;s.onerror=()=>{delete loaded[k];s.remove();no(new Error('lib '+k))};document.head.appendChild(s)}))}
+function printFallback(){const fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:0;height:0;border:0;left:0;bottom:0';fr.setAttribute('aria-hidden','true');
+  fr.onload=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}setTimeout(()=>fr.remove(),60000)};fr.srcdoc=file();document.body.appendChild(fr)}
+function footCanvas(txt,wpx){const c=document.createElement('canvas'),k=2;c.width=wpx*k;c.height=22*k;const x=c.getContext('2d');x.scale(k,k);
+  x.fillStyle='#fff';x.fillRect(0,0,wpx,22);x.fillStyle='#66615a';x.font='12px "IBM Plex Sans Arabic",Tahoma,sans-serif';x.direction='rtl';x.textBaseline='middle';x.textAlign='right';x.fillText(txt,wpx,11);return c}
+function paginate(blocks,maxH){
+  const pages=[[]];let y=0;const np=()=>{pages.push([]);y=0};
+  for(const bl of blocks){let t=bl.t;
+    for(;;){const h=bl.b-t;
+      if(y+h<=maxH){pages[pages.length-1].push({t,b:bl.b,y});y+=h;break}
+      if(y>0&&(h<=maxH||maxH-y<150)){np();continue}
+      /* أطول من المساحة: نقسمه عند آخر صف يكفي */
+      let c=bl.cuts.filter(v=>v>t+40&&v<=t+maxH-y).pop();
+      if(c==null){if(y>0){np();continue}c=Math.floor(t+maxH)}
+      pages[pages.length-1].push({t,b:c,y});t=c;np()}}
+  return pages.filter(p=>p.length);
+}
+async function buildPdf(){
+  await Promise.all([lib('shot'),lib('pdf')]);
+  try{await document.fonts.ready}catch(e){}
+  const host=document.createElement('div');host.className='ms-file ms-pdf';host.dir='rtl';host.lang='ar';host.setAttribute('aria-hidden','true');
+  host.innerHTML='<div class="ms-doc">'+body()+'</div>';document.body.appendChild(host);
+  try{
+    const doc=host.firstChild;
+    /* لو جدول أعرض من الصفحة نوسّع الرسم وبعدين نصغّره على عرض الصفحة */
+    let W=760;doc.querySelectorAll('.ms-panel,table,.ms-kpis').forEach(e=>{W=Math.max(W,Math.ceil(e.scrollWidth))});
+    if(W>760){host.style.width=doc.style.width=W+'px'}
+    /* الأجزاء: الرأس والمؤشرات مع بعض، وبعدين كل قسم لوحده، والتذييل مع آخر قسم */
+    const blocks=[];for(const el of doc.children){
+      if(el.matches('section.ms-sec')||!blocks.length)blocks.push({els:[el]});else blocks[blocks.length-1].els.push(el)}
+    const top0=doc.getBoundingClientRect().top,H=Math.ceil(doc.scrollHeight);
+    for(const b of blocks){const r0=b.els[0].getBoundingClientRect(),r1=b.els[b.els.length-1].getBoundingClientRect();b.t=r0.top-top0;b.b=r1.bottom-top0;
+      const cuts=new Set();b.els.forEach(el=>el.querySelectorAll('tr,.ms-bars>*,h2,p,.ms-kpis,.ms-leg').forEach(x=>cuts.add(Math.round(x.getBoundingClientRect().bottom-top0))));b.cuts=[...cuts].sort((a,c)=>a-c)}
+    const k=Math.min(2,Math.sqrt(15e6/(W*H)));
+    const cv=await window.modernScreenshot.domToCanvas(doc,{scale:k,width:W,height:H,backgroundColor:'#ffffff'});
+    const {jsPDF}=window.jspdf,P=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true});
+    const PW=210,PH=297,M=12,FT=9,CW=PW-2*M,mm=CW/W,maxH=(PH-M-FT-M)/mm;
+    const pages=paginate(blocks,maxH);
+    const n=pages.length;let i=0;
+    const ttl='ملخص الإدارة '+iso(new Date());
+    for(const pg of pages){if(i)P.addPage();i++;
+      for(const s of pg){const sh=Math.max(1,Math.round((s.b-s.t)*k)),c=document.createElement('canvas');c.width=cv.width;c.height=sh;
+        c.getContext('2d').drawImage(cv,0,Math.round(s.t*k),cv.width,sh,0,0,cv.width,sh);
+        P.addImage(c,'PNG',M,M+s.y*mm,CW,(s.b-s.t)*mm,undefined,'FAST')}
+      const fw=760,fc=footCanvas(ttl+'   •   صفحة '+i+' من '+n,fw);P.addImage(fc,'PNG',M,PH-M-5,CW,CW*22/fw)}
+    P.setProperties({title:ttl,creator:'برنامج متابعة المبيعات - موافقة العقارية'});
+    return P.output('blob');
+  }finally{host.remove()}
+}
+async function pdf(btn){
+  const msg=dlg.querySelector('.ms-msg'),lbl=btn.textContent;btn.disabled=true;btn.textContent='بيتجهز الملف…';msg.textContent='';
+  try{const blob=await buildPdf();if(blob.size<2000)throw new Error('empty');
+    if(window.__save)window.__save('ملخص-الإدارة-'+iso(new Date())+'.pdf',blob);msg.textContent='اتنزل الملف.'}
+  catch(e){console.error('msum pdf',e);msg.textContent='ما قدرتش أجهز الملف، فتحت لك الطباعة: اختار حفظ كـ PDF.';printFallback()}
+  finally{btn.disabled=false;btn.textContent=lbl}
+}
 function render(){if(dlg&&dlg.open)dlg.querySelector('.ms-doc').innerHTML=body()}
 function open(){
   if(!dlg){dlg=document.createElement('dialog');dlg.className='msum';dlg.setAttribute('aria-labelledby','ms_t');
-    dlg.innerHTML='<div class="ms-bar"><strong>ملخص الإدارة</strong><div><button type="button" class="pri" data-a="dl">تنزيل الملخص</button><button type="button" data-a="x">إغلاق</button></div></div><div class="ms-doc"></div>';
+    dlg.innerHTML='<div class="ms-bar"><strong>ملخص الإدارة</strong><div><span class="ms-msg" role="status" aria-live="polite"></span>'+(ME&&ME.owner?'<button type="button" class="pri" data-a="pdf">تنزيل PDF</button>':'')+'<button type="button"'+(ME&&ME.owner?'':' class="pri"')+' data-a="dl">تنزيل الملخص</button><button type="button" data-a="x">إغلاق</button></div></div><div class="ms-doc"></div>';
     dlg.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
-      if(b.dataset.a==='x')dlg.close();else if(window.__save)window.__save('ملخص-الإدارة-'+iso(new Date())+'.html',new Blob([file()],{type:'text/html;charset=utf-8'}))});
+      if(b.dataset.a==='x')dlg.close();else if(b.dataset.a==='pdf')pdf(b);else if(window.__save)window.__save('ملخص-الإدارة-'+iso(new Date())+'.html',new Blob([file()],{type:'text/html;charset=utf-8'}))});
     document.body.appendChild(dlg)}
   dlg.querySelector('.ms-doc').innerHTML=body();
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
@@ -148,5 +209,5 @@ const app=document.getElementById('app');if(app)new MutationObserver(later).obse
   later();
 })();
 if(window.__feat)window.__feat.on(later);
-window.__msum={body,calcOld,calcPM,file,open};
+window.__msum={body,calcOld,calcPM,file,open,buildPdf,paginate};
 })();
