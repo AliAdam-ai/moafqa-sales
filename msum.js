@@ -109,7 +109,7 @@ function body(){
     kpi('وحدات محجوزة',L(f(M.T.r)),'بقيمة '+L(f(M.T.rv))+' ريال')+
     kpi('وحدات متاحة',L(f(M.T.a)),'بالحد الأدنى '+L(f(M.T.av))+' ريال')+
     kpi('صافي ربح يذبل المتوقع',L(sg(A.net)),pc(A.cost?A.net/A.cost:null)+' من التكلفة',A.net<0)+'</div>';
-  if(od)h+='<p class="ms-alert">'+(od.n===1?'فيه حجز واحد':'فيه '+L(od.n)+' حجوزات')+'، وأقدمها '+esc(od.top.unit)+' في '+esc(od.top.proj)+' من '+L(od.top.days)+' يوم'+(od.top.buyer?'':' ومن غير اسم مشتري')+'.</p>';
+  if(od)h+='<p class="ms-alert">'+(od.n===1?'فيه حجز واحد: ':'فيه '+L(od.n)+' حجوزات، وأقدمها ')+esc(od.top.unit)+' في '+esc(od.top.proj)+' من '+L(od.top.days)+' يوم'+(od.top.buyer?'':' ومن غير اسم مشتري')+'.</p>';
   h+='<section class="ms-sec"><h2>قائمة الدخل لمشاريع يذبل</h2><p class="ms-note">المباع والمحجوز بسعر البيع الفعلي، ولو مفيش سعر فعلي متسجل بسعر الـ 5%. والمتاح بسعر الـ 5%. المتوقع هو كل الوحدات بسعر الـ 5% زي ملف الأسعار المقترحة، والفرق هو الإجمالي ناقص المتوقع.</p><div class="ms-panel">'+isTable(O.S)+'</div>'+
     (O.miss.length?'<p class="ms-note">'+L(O.miss.length)+' وحدة مش داخلة في القائمة لأن تكلفتها مش متسجلة: '+esc(O.miss.slice(0,6).join('، '))+(O.miss.length>6?' وغيرها':'')+'.</p>':'')+'</section>';
   h+='<section class="ms-sec"><h2>صافي الربح لكل مشروع</h2><p class="ms-note">الرقم الصغير نسبة صافي الربح من التكلفة.</p><div class="ms-panel">'+bars(O.P)+'</div></section>';
