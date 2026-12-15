@@ -122,6 +122,14 @@ dialog.msum::backdrop{background:rgba(0,0,0,.4)}
 .ms-pdf .ms-logo{display:block;height:92px;width:auto;flex:none}
 .ms-pdf .ms-panel{overflow:visible}
 .ms-pdf .ms-sec{margin-top:0;padding-top:28px}
+.ms-pdf .ms-bars{grid-template-columns:280px 1fr minmax(160px,max-content);gap:6px 14px;padding:16px 18px}
+.ms-pdf .ms-bars .nm b{font-size:17px}
+.ms-pdf .ms-bars .nm small{font-size:13px;white-space:nowrap;max-width:none}
+.ms-pdf .ms-bars .v{font-size:16px}
+.ms-pdf .ms-trk{height:26px}
+.ms-pdf .ms-trk .b{top:2px;height:22px}
+.ms-pdf .ms-leg{padding-bottom:6px}
+.ms-pdf .ms-leg span{white-space:nowrap}
 .ms-bar .ms-msg{font-size:14px;color:var(--ms-mute)}
 .ms-bar button[disabled]{opacity:.6;cursor:progress}
 @media print{@page{size:A4;margin:12mm}.ms-file{background:#fff}.ms-doc{padding:0;max-width:none}.ms-sec{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
