@@ -115,8 +115,11 @@ dialog.msum::backdrop{background:rgba(0,0,0,.4)}
 .ms-leg i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;vertical-align:-1px}
 .ms-foot{margin-top:28px;font-size:13px;color:var(--ms-mute);border-top:1px solid var(--ms-line);padding-top:10px}
 .ms-foot p{margin:0 0 4px}
-.ms-pdf{position:absolute;left:-30000px;top:0;width:760px;background:#fff;--ms-bg:#fff}
-.ms-pdf .ms-doc{max-width:none;margin:0;padding:0 0 4px;width:760px;background:#fff}
+.ms-pdf{--ms-card:var(--card);--ms-bg:var(--bg);--ms-ink:var(--ink);--ms-mute:var(--mute);--ms-line:var(--line);--ms-gold:var(--gold);--ms-up:var(--up);--ms-dn:var(--dn);--ms-hov:var(--hov);position:absolute;left:-30000px;top:0;width:760px;background:var(--ms-bg);color:var(--ms-ink);font:15px/1.55 "IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif}
+.ms-pdf .ms-doc{max-width:none;margin:0;padding:0 0 4px;width:760px;background:var(--ms-bg)}
+.ms-pdf .ms-kpis{grid-template-columns:repeat(4,1fr)}
+.ms-pdf .ms-head{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.ms-pdf .ms-logo{display:block;height:92px;width:auto;flex:none}
 .ms-pdf .ms-panel{overflow:visible}
 .ms-pdf .ms-sec{margin-top:0;padding-top:28px}
 .ms-bar .ms-msg{font-size:14px;color:var(--ms-mute)}

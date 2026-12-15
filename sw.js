@@ -2,7 +2,7 @@
 // بيخزّن واجهة البرنامج بس (الصفحة والسكربتات والأيقونات) عشان يفتح بسرعة ويشتغل كتطبيق.
 // البيانات نفسها مش بتتخزن هنا: أي طلب لقاعدة البيانات (Supabase) بيروح للنت مباشرة.
 // زوّد الرقم ده مع أي تحديث مهم عشان المستخدمين يشوفوا شريط "في تحديث جديد"
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL = 'moafqa-shell-' + VERSION;
 const LIBS = 'moafqa-libs-' + VERSION;
 const CORE = ['./', 'index.html', 'config.js', 'pm.js', 'pwa.js', 'logo.png', 'manifest.webmanifest',
@@ -38,7 +38,7 @@ self.addEventListener('fetch', e => {
 
   // مكتبات ثابتة (Supabase JS بإصدار محدد، والخطوط): من المحفوظ الأول
   if (LIB_HOSTS.includes(url.hostname)) {
-    e.respondWith(caches.open(LIBS).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+    e.respondWith(caches.open(LIBS).then(c => c.match(req).then(hit => (hit && !(req.mode === 'cors' && hit.type === 'opaque')) ? hit : fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') c.put(req, res.clone());
       return res;
     }))));
