@@ -149,7 +149,10 @@ textarea{width:100%;min-height:110px;font-size:13px}
 .who{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end;margin:-6px 0 14px;font-size:14px;color:var(--mute)}
 .who b{color:var(--ink)}
 .who button{min-height:36px;padding:0 12px;font-size:14px}
-body.ro .ed-only,body:not(.ad) .ad-only{display:none!important}
+body.ro .ed-only,body:not(.ad) .ad-only,body:not(.own) .own-only{display:none!important}
+.lfil{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 12px}
+.lfil label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.lmore{display:flex;justify-content:center;gap:12px;align-items:center;margin-top:12px}
 .login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)}
 .lbox{width:min(100%,400px);background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);padding:28px 26px}
 .lbox img{height:96px;display:block;margin:0 auto 10px}
@@ -451,9 +454,9 @@ function calc(){
 
 const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
-let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,live=false;
+let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
 const hist=[];
-function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع المشاريع</a><a href="#pm" data-t="pm">متابعة باقي المشاريع</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
+function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع المشاريع</a><a href="#pm" data-t="pm">متابعة باقي المشاريع</a><a href="#log" data-t="log" class="ad-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
 <div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة بيع المشاريع</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
 <p class="find" id="find"></p><p class="hint" id="hint"></p>
 <div class="kpis" id="kpis"></div></div></header>
@@ -482,7 +485,16 @@ function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a
 <div class="plist" id="pl"></div>
 
 </div></section>
-<section class="band ad-only" id="adm"><div class="wrap">
+<div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div><div id="v_log" hidden><section class="band ad-only" id="logs"><div class="wrap">
+<h2>سجل التعديلات</h2>
+<p class="note">كل التعديلات على متابعة بيع المشاريع: مين عدّل إيه وإمتى. (سجل متابعة باقي المشاريع موجود جوه تبويبه.)</p>
+<div class="lfil"><label>بحث<input id="lq" type="search" placeholder="مشروع، قطعة، سعر…"></label>
+<label>المستخدم<select id="lu_f"><option value="">الكل</option></select></label>
+<label>العملية<select id="la_f"><option value="">الكل</option><option value="INSERT">إضافة</option><option value="UPDATE">تعديل</option><option value="DELETE">حذف</option></select></label>
+<button type="button" id="aud_r">تحديث السجل</button></div>
+<div class="panel scroll"><table class="audit"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>العنصر</th><th>التفاصيل</th></tr></thead><tbody id="aud"></tbody></table></div>
+<div class="lmore"><span class="small" id="lcnt"></span><button type="button" id="lmore" hidden>عرض المزيد</button></div>
+</div></section></div><div id="v_users" hidden><section class="band own-only" id="adm"><div class="wrap">
 <h2>المستخدمين والصلاحيات</h2>
 <p class="note">المدير: كل الصلاحيات وإدارة المستخدمين. المحرر: يسجّل البيع ويعدّل المشاريع والوحدات. المشاهد: عرض فقط.</p>
 <div class="panel scroll"><table class="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="usr"></tbody></table></div>
@@ -491,12 +503,7 @@ function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a
 <label class="fld">الصلاحية<select id="nu_rl"><option value="viewer">مشاهد</option><option value="editor">محرر</option><option value="admin">مدير</option></select></label>
 <label class="fld">كلمة المرور<input id="nu_pw" type="password" autocomplete="new-password"></label></div>
 <div class="tools"><button type="button" class="pri" id="nu_go">إضافة المستخدم</button><span class="small" id="nu_m"></span></div></details>
-<h2>سجل التعديلات</h2>
-<p class="note">آخر 300 تعديل: مين عدّل إيه وإمتى.</p>
-<div class="tools"><button type="button" id="aud_r">تحديث السجل</button></div>
-<div class="panel scroll"><table class="audit"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>العنصر</th><th>التفاصيل</th></tr></thead><tbody id="aud"></tbody></table></div>
-</div></section>
-<div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div>`;}
+</div></section></div>`;}
 function renderFilters(){
   const ls=locs();$('flw').hidden=ls.length<2;if(fl&&!ls.includes(fl))fl='';
   $('fl').innerHTML='<option value="">كل المواقع</option>'+ls.map(l=>`<option${l===fl?' selected':''} value="${esc(l)}">${esc(l)}</option>`).join('');
@@ -723,7 +730,7 @@ async function refresh(){
   needLoad=false;
   try{await load()}catch(e){return}
   if(busyInput()||form){pendRender=true;renderDash();return}
-  all();if(ME.role==='admin')loadAudit();
+  all();if(ME.role==='admin'&&logOn())loadAudit();
 }
 let rt=null;const kick=()=>{clearTimeout(rt);rt=setTimeout(refresh,600)};
 function subscribe(){
@@ -741,7 +748,7 @@ addEventListener('beforeunload',e=>{if(dirty||syncing){e.preventDefault();e.retu
 let USERS=[];
 async function loadUsers(){
   USERS=chk(await sb.from('profiles').select('id,username,full_name,role,active').order('created_at'));
-  if(ME.role!=='admin')return;
+  if(!OWN)return;
   $('usr').innerHTML=USERS.map(u=>`<tr data-u="${u.id}"><td><input class="ufn" value="${esc(u.full_name)}" aria-label="الاسم"></td><td>${esc(u.username)}</td>
 <td><select class="url" aria-label="الصلاحية">${Object.entries(RL).map(([k,v])=>`<option value="${k}"${k===u.role?' selected':''}>${v}</option>`).join('')}</select></td>
 <td><select class="uac" aria-label="الحالة"><option value="1"${u.active?' selected':''}>نشط</option><option value="0"${u.active?'':' selected'}>موقوف</option></select></td>
@@ -749,23 +756,38 @@ async function loadUsers(){
 }
 const FN={no:'رقم المشروع',name:'اسم المشروع',descr:'الوصف',loc:'الموقع',kind:'النوع',area:'المساحة',plot:'القطعة',p36:'سعر 3.6%',p5:'سعر 5%',p7:'سعر 7%',actual:'سعر البيع الفعلي',status:'الحالة',buyer:'المشتري',sale_date:'تاريخ البيع',project_id:'المشروع'};
 const fv=(k,v)=>v==null||v===''?'—':['p36','p5','p7','actual'].includes(k)?(+v?f(+v):'—'):k==='status'?(v||'متاح'):k==='project_id'?pn(PM()[v])||v:String(v);
+let AUD=null,audN=50;const LPG=50;
+const logOn=()=>location.hash.startsWith('#log');
 async function loadAudit(){
   if(ME.role!=='admin')return;
   try{
-    const rows=chk(await sb.from('audit_log').select('*').in('tbl',['projects','units']).order('at',{ascending:false}).limit(300));
-    const nm=names(),pm=PM();
-    const what=r=>{const x=r.new_row||r.old_row||{};if(r.tbl==='projects')return 'مشروع '+(x.no??'')+(x.name?' · '+esc(x.name):'');
-      const p=pm[x.project_id];return (p?pn(p)+' · ':'')+esc(nm[x.id]||x.kind||'')+(x.plot?' · قطعة '+esc(x.plot):'')};
-    const act={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'};
-    $('aud').innerHTML=rows.map(r=>{let det='';
-      if(r.action==='UPDATE'){for(const k in FN){const a=r.old_row&&r.old_row[k],b=r.new_row&&r.new_row[k];if(String(a??'')!==String(b??''))det+=`<span class="ch">${FN[k]}: ${L(esc(fv(k,a)))} ← ${L(esc(fv(k,b)))}</span>`}}
-      else if(r.tbl==='units'){const x=r.new_row||r.old_row;det=`<span class="ch">${esc(x.descr)} · سعر 5%: ${f(+x.p5)}${+x.actual?' · فعلي: '+f(+x.actual):''}</span>`}
-      else {const x=r.new_row||r.old_row;det=esc(x.descr||'')}
-      return `<tr><td class="num">${L(new Date(r.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))}</td><td>${esc(r.user_name||'النظام')}</td><td>${act[r.action]||r.action}</td><td>${what(r)}</td><td class="det">${det}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد تعديلات بعد.</td></tr>';
+    AUD=chk(await sb.from('audit_log').select('*').in('tbl',['projects','units']).order('at',{ascending:false}).limit(2000));
+    const us=[...new Set(AUD.map(r=>r.user_name||'النظام'))],sel=$('lu_f'),cur=sel.value;
+    sel.innerHTML='<option value="">الكل</option>'+us.map(u=>`<option${u===cur?' selected':''}>${esc(u)}</option>`).join('');
+    drawAudit();
   }catch(e){$('aud').innerHTML=`<tr><td colspan="5" class="empty">${esc(ar(e))}</td></tr>`}
+}
+function drawAudit(){
+  if(!AUD)return;
+  const nm=names(),pm=PM();
+  const what=r=>{const x=r.new_row||r.old_row||{};if(r.tbl==='projects')return 'مشروع '+(x.no??'')+(x.name?' · '+esc(x.name):'');
+    const p=pm[x.project_id];return (p?pn(p)+' · ':'')+esc(nm[x.id]||x.kind||'')+(x.plot?' · قطعة '+esc(x.plot):'')};
+  const act={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'};
+  const q=$('lq').value.trim().toLowerCase(),uf=$('lu_f').value,af=$('la_f').value;
+  const rows=AUD.map(r=>{let det='';
+    if(r.action==='UPDATE'){for(const k in FN){const a=r.old_row&&r.old_row[k],b=r.new_row&&r.new_row[k];if(String(a??'')!==String(b??''))det+=`<span class="ch">${FN[k]}: ${L(esc(fv(k,a)))} ← ${L(esc(fv(k,b)))}</span>`}}
+    else if(r.tbl==='units'){const x=r.new_row||r.old_row;det=`<span class="ch">${esc(x.descr)} · سعر 5%: ${f(+x.p5)}${+x.actual?' · فعلي: '+f(+x.actual):''}</span>`}
+    else {const x=r.new_row||r.old_row;det=esc(x.descr||'')}
+    const un=r.user_name||'النظام',w=what(r);
+    return {r,un,w,det,t:(un+' '+w+' '+det).replace(/<[^>]+>/g,' ').toLowerCase()}})
+   .filter(o=>(!uf||o.un===uf)&&(!af||o.r.action===af)&&(!q||o.t.includes(q)));
+  $('aud').innerHTML=rows.slice(0,audN).map(({r,un,w,det})=>`<tr><td class="num">${L(new Date(r.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'}))}</td><td>${esc(un)}</td><td>${act[r.action]||r.action}</td><td>${w}</td><td class="det">${det}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد تعديلات.</td></tr>';
+  const sh=Math.min(audN,rows.length);$('lcnt').textContent=rows.length?`معروض ${sh} من ${rows.length}`:'';$('lmore').hidden=sh>=rows.length;
 }
 function wireAdmin(){
   $('aud_r').addEventListener('click',loadAudit);
+  $('lmore').addEventListener('click',()=>{audN+=LPG;drawAudit()});
+  for(const i of['lq','lu_f','la_f'])$(i).addEventListener('input',()=>{audN=LPG;drawAudit()});
   $('usr').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const tr=b.closest('tr'),id=tr.dataset.u,m=tr.querySelector('.um'),u=USERS.find(x=>x.id===id);
     if(b.classList.contains('usv')){m.textContent='…';try{chk(await sb.rpc('admin_update_user',{p_id:id,p_full_name:tr.querySelector('.ufn').value,p_role:tr.querySelector('.url').value,p_active:tr.querySelector('.uac').value==='1'}));m.textContent='تم الحفظ.';loadUsers()}catch(x){m.textContent=ar(x)}}
     if(b.classList.contains('upw'))pwDialog(u)});
@@ -827,19 +849,23 @@ async function start(){
     const me=chk(await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle());
     if(!me||!me.active){await sb.auth.signOut();return loginView('هذا الحساب موقوف أو غير مفعّل.')}
     ME=me;RO=me.role==='viewer';
+    OWN=me.role==='admin'&&(await sb.rpc('am_owner')).data===true;
     await load();
   }catch(e){app.innerHTML=`<div class="loading">${esc(ar(e))}<br><button type="button" onclick="location.reload()">إعادة المحاولة</button></div>`;return}
   started=true;
-  document.body.className=(RO?'ro ':'')+(ME.role==='admin'?'ad':'');
+  document.body.className=(RO?'ro ':'')+(ME.role==='admin'?'ad':'')+(OWN?' own':'');
   layout();wire();
   $('who').innerHTML=`<span>أهلًا <b>${esc(ME.full_name||ME.username)}</b></span><span class="rl ${ME.role}">${RL[ME.role]}</span><button type="button" id="mypw">تغيير كلمة المرور</button><button type="button" id="out">خروج</button>`;
   $('mypw').onclick=()=>pwDialog(null);
   $('out').onclick=async()=>{if(dirty||syncing)await sync();if(window.PM.busy())await window.PM.sync();await sb.auth.signOut();location.reload()};
-  if(ME.role==='admin'){wireAdmin();loadUsers();loadAudit()}
+  if(ME.role==='admin'){wireAdmin();if(OWN)loadUsers()}
   all();subscribe();
-  const tab=()=>{const pm=location.hash.startsWith('#pm');$('v_old').hidden=pm;$('v_pm').hidden=!pm;
-    for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',(a.dataset.t==='pm')===pm);
-    document.title=(pm?'متابعة باقي المشاريع':'متابعة بيع المشاريع')+' | موافقة العقارية';if(pm)window.PM.show();scrollTo(0,0)};
+  const TT={old:'متابعة بيع المشاريع',pm:'متابعة باقي المشاريع',log:'سجل التعديلات',users:'المستخدمين والصلاحيات'};
+  const tab=()=>{const h=location.hash;let t=h.startsWith('#pm')?'pm':h.startsWith('#log')?'log':h.startsWith('#users')?'users':'old';
+    if(t==='log'&&ME.role!=='admin'||t==='users'&&!OWN)t='old';
+    for(const k in TT)$('v_'+k).hidden=k!==t;
+    for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.t===t);
+    document.title=TT[t]+' | موافقة العقارية';if(t==='pm')window.PM.show();if(t==='log'){audN=LPG;loadAudit()}if(t==='users')loadUsers();scrollTo(0,0)};
   {const key='moafqa-skin:'+ME.id;let cur;try{cur=localStorage.getItem(key)}catch(e){}cur=applySkin(cur||localStorage.getItem('moafqa-skin')||'auto');
    const pop=$('skp'),btn=$('skb');
    const draw=()=>{pop.innerHTML='<p>اختار شكل البرنامج. اختيارك بيتحفظ لحسابك على الجهاز ده.</p>'+SKINS.map(s=>`<button type="button" class="skino${s[0]===cur?' on':''}" data-k="${s[0]}"><span class="sw">${s[3].map(c=>`<b style="background:${c}"></b>`).join('')}</span><span>${s[1]}<small>${s[2]}</small></span></button>`).join('')};
