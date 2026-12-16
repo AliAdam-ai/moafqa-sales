@@ -14,8 +14,8 @@ const daysSince=ds=>{if(!ds)return null;const a=Date.parse(String(ds).slice(0,10
 const lbl=s=>s==null?'':String(s).slice(0,10);
 
 let days=DEF,canWrite=false,S=null;
-/* عمود سبب التأخير: تجربة المرحلة التانية لصاحب البرنامج بس */
-const WHY=()=>!!(S&&S.me&&S.me.owner);
+/* عمود سبب التأخير (المرحلة التانية) */
+const WHY=()=>!!(S&&S.me);
 function setDays(v){const n=Math.round(+v);if(n>=1&&n<=365)days=n}
 
 /* آخر مرة الوحدة اتحولت لمحجوز من سجل التعديلات، لمشاريع يذبل اللي مفيهاش خانة تاريخ حجز */

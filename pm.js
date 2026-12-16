@@ -366,7 +366,7 @@ ${fld('floor','الدور','t')}${fld('area','المساحة م²','d')}${fld('e
     D.units=D.units.filter(x=>x!==u);touch();closeDrawer()};
   d.hidden=false;const f0=d.querySelector('.sseg button:not([disabled]),.dx');if(f0&&!d.contains(document.activeElement))f0.focus();
 }
-/* بيانات الصفقة (المرحلة التانية): تجربة لصاحب البرنامج بس، للوحدة المحجوزة أو المباعة */
+/* بيانات الصفقة (المرحلة التانية): للوحدة المحجوزة أو المباعة. المشاهد بيشوفها من غير تعديل */
 function dealHtml(u,ro){
   const DL=window.__deal;if(!TABS||!DL||!DL.on(u.status))return '';
   let days=null;const t=u.res_date?Date.parse(String(u.res_date).slice(0,10)+'T00:00:00Z'):NaN;
@@ -539,7 +539,7 @@ addEventListener('beforeunload',e=>{if(dirty||syncing){e.preventDefault();e.retu
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loaded)refresh()});
 function openP(pid,uid){const p=PMAP()[pid];if(!p)return;const tg=TABS?TG():[];const gid=tg.some(g=>g.id===p.group_id)?p.group_id:SC;
   if(uid){PV='grid';pendingU=uid}go(BG(gid)+'/p/'+encodeURIComponent(pid))}
-window.PM={mount(ctx){C=ctx;TABS=!!ctx.OWN;init()},show(){if(C)show()},busy:()=>dirty||syncing,sync:()=>sync(),
+window.PM={mount(ctx){C=ctx;TABS=true;init()},show(){if(C)show()},busy:()=>dirty||syncing,sync:()=>sync(),
   scope:()=>SC,tabs:()=>TABS,
   openProject:pid=>{if(C&&loaded)openP(pid)},
   openUnit:uid=>{if(!C||!loaded)return;const u=D.units.find(x=>x.id===uid);if(u)openP(u.project_id,uid)}};

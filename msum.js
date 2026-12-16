@@ -105,9 +105,9 @@ function pmTable(M,lab,noNp){
 }
 
 /* المرحلة التالتة: فلتر الملخص. SC = all | o (يذبل كله) | o:<مشروع يذبل> | g:<مجموعة> | p:<مشروع>.
-   لعلي بس لحد ما المراحل كلها تخلص، وغيره بيشوف الملخص زي ما هو. */
+   لكل اللي بيشوفوا الملخص. */
 let SC='all';
-const OWN=()=>!!(ME&&ME.owner);
+const OWN=()=>!!ME;
 const TWN=/^يذبل\s*\d+$/;
 const oldPs=()=>rows('projects').sort((a,b)=>a.no-b.no);
 const pName=p=>p.name||('مشروع '+(p.no??''));
