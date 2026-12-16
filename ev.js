@@ -6,7 +6,7 @@
    في المعاينة كل ده لصاحب البرنامج بس (PREVIEW). باقي المستخدمين مش بيشوفوا أي تغيير. */
 (function(){
 'use strict';
-const PREVIEW=true;
+const PREVIEW=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const L=x=>'<bdi dir="ltr">'+x+'</bdi>';
 const X=()=>window.__sbx;
