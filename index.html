@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>متابعة بيع مشاريع يذبل | موافقة العقارية</title>
+<title>مشاريع يذبل | موافقة العقارية</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#b0843e">
@@ -433,10 +433,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const st=u=>u.s||'متاح';
 const PS=()=>[...S.projects].sort((a,b)=>a.no-b.no);
 const PM=()=>Object.fromEntries(S.projects.map(p=>[p.id,p]));
-/* معاينة لصاحب البرنامج بس: الأسماء الجديدة لمشاريع يذبل واسم التابة، لحد ما تتنشر للكل */
-const YN={p1:'مشروع يذبل 1',p2:'مشروع يذبل 2 (العادي والدوبلكسات)',p3:'مشروع يذبل 3',p4:'مشروع يذبل 4',p5:'مشروع يذبل 5',p6:'مشروع يذبل 6',p7:'مشروع يذبل 7',p8:'مشروع يذبل 8',p9:'مشروع يذبل 9',p10:'مشروع يذبل 10'};
-window.__ynm=p=>p?(p.name||(OWN&&YN[p.id])||''):'';
-const YT=()=>OWN?'مشاريع يذبل':'متابعة بيع مشاريع يذبل';
+window.__ynm=p=>p?(p.name||''):'';
+const YT=()=>'مشاريع يذبل';
 const pn=p=>p?(window.__ynm(p)?esc(window.__ynm(p)):'مشروع '+p.no):'';
 const locs=()=>[...new Set(S.projects.map(p=>p.loc).filter(Boolean))];
 const inView=p=>!fl||p.loc===fl;

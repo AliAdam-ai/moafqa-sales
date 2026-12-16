@@ -53,7 +53,7 @@ function paint(lots,mode){
   return '<span class="rg"><b>'+L(fmt(lo))+'</b><i class="ramp" style="background:linear-gradient(to left,'+RAMP[mode].join(',')+')"></i><b>'+L(fmt(hi))+(mode==='ppm'?' ريال/م²':'')+'</b></span>'+none;
 }
 
-/* متابعة بيع مشاريع يذبل */
+/* مشاريع يذبل */
 function lotsOld(){
   const ps=rows('projects').sort((a,b)=>a.no-b.no),us=rows('units').sort((a,b)=>(a.sort||0)-(b.sort||0)||cmp(a.id,b.id));
   const T={sold:0,res:0,av:0},CO={};rows('unit_costs').forEach(c=>{if(c&&c.id!=null&&isFinite(+c.cost))CO[c.id]=+c.cost});
