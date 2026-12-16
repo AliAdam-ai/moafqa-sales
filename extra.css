@@ -155,3 +155,4 @@ nav.tabs a.pmh{display:none!important}
 .modal.dealm[hidden]{display:none!important}
 .dealm .dsm{width:min(100%,480px);height:auto;max-height:90vh;border-inline-start:4px solid var(--gold);border-radius:12px}
 .ralw{max-width:240px;white-space:normal}
+.mknew{margin-top:8px;align-items:center}.mknew[hidden]{display:none!important}.mknew input{flex:1;min-width:160px}
