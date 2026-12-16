@@ -9,7 +9,7 @@ const STL={'جاهز':'المشروعات الجاهزة','تحت التنفيذ
 const STS=['متاح','محجوز','مباع'];
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const COLS={groups:['id','name','sort'],projects:['id','group_id','name','stage','plot','loc','descr','link','notes','sort'],
-  units:['id','project_id','sort','kind','no','floor','area','extra','parking','direction','deed','plot','min_price','max_price','status','price','buyer','res_date','sale_date','notes']};
+  units:['id','project_id','sort','kind','no','floor','area','extra','parking','direction','deed','plot','min_price','max_price','status','price','buyer','res_date','sale_date','notes','pay_type','bank','deposit','marketer','delay_reason']};
 const TBL={groups:'pm_groups',projects:'pm_projects',units:'pm_units'};
 
 const f=n=>Math.round(+n||0).toLocaleString('en-US');
@@ -354,16 +354,25 @@ function unitDrawer(id){
 <div class="dh"><div><small>${pname(p)}</small><h3>${esc(ulabel(u))}</h3></div><button type="button" class="dx x" aria-label="إغلاق">✕</button></div>
 <div class="sseg">${STS.map(x=>`<button type="button" class="${x===u.status?'on ':''}k${x==='مباع'?'s':x==='محجوز'?'r':'a'}" data-s="${x}"${ro?' disabled':''}>${x}</button>`).join('')}</div>
 ${bad?'<p class="err">سعر البيع/الحجز أقل من الحد الأدنى.</p>':''}
-<div class="dgrid">${fld('price','سعر البيع / الحجز','n')}${fld('buyer','المشتري','t')}${fld('res_date','تاريخ الحجز','date')}${fld('sale_date','تاريخ البيع','date')}</div>
+<div class="dgrid">${fld('price','سعر البيع / الحجز','n')}${fld('buyer','المشتري','t')}${fld('res_date','تاريخ الحجز','date')}${fld('sale_date','تاريخ البيع','date')}</div>${dealHtml(u,ro)}
 <h4>بيانات الوحدة</h4>
 <div class="dgrid">${ro?'':`<label class="fld">النوع<select data-f="kind">${KINDS.concat(KINDS.includes(u.kind)?[]:[u.kind]).map(k=>`<option${k===u.kind?' selected':''}>${esc(k)}</option>`).join('')}</select></label>${fld('no','الرقم','t')}`}
 ${fld('floor','الدور','t')}${fld('area','المساحة م²','d')}${fld('extra','مساحات إضافية','t')}${fld('parking','الموقف','t')}${fld('direction','الجهة','t')}${fld('deed','رقم الصك','t')}${fld('plot','رقم القطعة','t')}${fld('min_price','الحد الأدنى','n')}${fld('max_price','الحد الأعلى','n')}${fld('notes','ملاحظات','t')}</div>
 <div class="tools dfoot"><button type="button" class="pri dx">تم</button>${ro?'':'<button type="button" class="del" id="d_del">حذف الوحدة</button>'}<span class="small">${ro?'':'التعديلات بتتحفظ تلقائي.'}</span></div></div>`;
+  if(window.__deal)window.__deal.wire(d,()=>unitDrawer(id));
   for(const b of d.querySelectorAll('.sseg button'))b.onclick=()=>{applyU(u,'status',b.dataset.s);unitDrawer(id)};
   d.querySelector('.dbox').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;applyU(u,t.dataset.f,t.value);if(t.dataset.f!=='buyer'&&t.dataset.f!=='notes')unitDrawer(id)});
   if($('d_del'))$('d_del').onclick=e=>{const b=e.target;if(!b.classList.contains('c')){b.classList.add('c');b.textContent='متأكد؟ اضغط تاني';return}
     D.units=D.units.filter(x=>x!==u);touch();closeDrawer()};
   d.hidden=false;const f0=d.querySelector('.sseg button:not([disabled]),.dx');if(f0&&!d.contains(document.activeElement))f0.focus();
+}
+/* بيانات الصفقة (المرحلة التانية): تجربة لصاحب البرنامج بس، للوحدة المحجوزة أو المباعة */
+function dealHtml(u,ro){
+  const DL=window.__deal;if(!TABS||!DL||!DL.on(u.status))return '';
+  let days=null;const t=u.res_date?Date.parse(String(u.res_date).slice(0,10)+'T00:00:00Z'):NaN;
+  if(isFinite(t))days=Math.floor((Date.parse(today()+'T00:00:00Z')-t)/864e5);
+  else{const r=window.__ral&&window.__ral.listPM?window.__ral.listPM().find(x=>x.id===u.id):null;if(r)days=r.days}
+  return DL.html(u,{ro,days});
 }
 function closeDrawer(){const d=$('pm_drw');if(d){d.hidden=true;d.innerHTML=''}show();if(needLoad&&!dirty&&!syncing)refresh()}
 function addForm(){return `<div class="panel pform no-print"><h3>إضافة وحدات</h3>
@@ -393,8 +402,9 @@ function onUnit(e){
 }
 function applyU(u,k,v){
   if(C.RO)return;
+  if(window.__deal&&(k==='bank_sel'||window.__deal.KEYS.includes(k))){window.__deal.apply(u,k,v);touch();return}
   if(k==='status'){const o=u.status;if(o===v)return;u.status=v;
-    if(v==='متاح'){u.res_date=null;u.sale_date=null}
+    if(v==='متاح'){u.res_date=null;u.sale_date=null;if(window.__deal)window.__deal.clear(u)}
     else if(v==='محجوز'){u.sale_date=null;if(!u.res_date)u.res_date=today()}
     else if(v==='مباع'){if(!u.sale_date)u.sale_date=today();if(o==='متاح'&&!u.res_date)u.res_date=u.sale_date}
     touch();return}
@@ -462,7 +472,7 @@ function projForm(p){
   if(p)$('p_d').onclick=e=>{const b=e.target;if(!b.classList.contains('c')){b.classList.add('c');b.textContent='متأكد؟ اضغط تاني للحذف';return}
     D.units=D.units.filter(u=>u.project_id!==p.id);D.projects=D.projects.filter(x=>x!==p);touch();go(B()+'/list')};
 }
-const FN={name:'الاسم',group_id:'المجموعة',stage:'المرحلة',plot:'القطعة',loc:'الموقع',descr:'الوصف',link:'الرابط',notes:'ملاحظات',sort:'الترتيب',kind:'النوع',no:'الرقم',floor:'الدور',area:'المساحة',extra:'مساحات إضافية',parking:'الموقف',direction:'الجهة',deed:'رقم الصك',min_price:'الحد الأدنى',max_price:'الحد الأعلى',status:'الحالة',price:'السعر',buyer:'المشتري',res_date:'تاريخ الحجز',sale_date:'تاريخ البيع'};
+const FN={name:'الاسم',group_id:'المجموعة',stage:'المرحلة',plot:'القطعة',loc:'الموقع',descr:'الوصف',link:'الرابط',notes:'ملاحظات',sort:'الترتيب',kind:'النوع',no:'الرقم',floor:'الدور',area:'المساحة',extra:'مساحات إضافية',parking:'الموقف',direction:'الجهة',deed:'رقم الصك',min_price:'الحد الأدنى',max_price:'الحد الأعلى',status:'الحالة',price:'السعر',buyer:'المشتري',res_date:'تاريخ الحجز',sale_date:'تاريخ البيع',pay_type:'طريقة الدفع',bank:'البنك',deposit:'دفع العربون',marketer:'المسوّق',delay_reason:'سبب التأخير'};
 async function loadAudit(){
   const el=$('l_aud');el.innerHTML='<p class="empty">…</p>';
   try{const rows=C.chk(await C.sb.from('audit_log').select('*').in('tbl',Object.values(TBL)).order('at',{ascending:false}).limit(300));const pm=PMAP();

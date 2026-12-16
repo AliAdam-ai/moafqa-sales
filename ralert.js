@@ -14,6 +14,8 @@ const daysSince=ds=>{if(!ds)return null;const a=Date.parse(String(ds).slice(0,10
 const lbl=s=>s==null?'':String(s).slice(0,10);
 
 let days=DEF,canWrite=false,S=null;
+/* عمود سبب التأخير: تجربة المرحلة التانية لصاحب البرنامج بس */
+const WHY=()=>!!(S&&S.me&&S.me.owner);
 function setDays(v){const n=Math.round(+v);if(n>=1&&n<=365)days=n}
 
 /* آخر مرة الوحدة اتحولت لمحجوز من سجل التعديلات، لمشاريع يذبل اللي مفيهاش خانة تاريخ حجز */
@@ -35,7 +37,7 @@ function listPM(){
   const pm={};rows('pm_projects').forEach(p=>pm[p.id]=p);
   return rows('pm_units').filter(u=>u.status==='محجوز').map(u=>{
     const p=pm[u.project_id]||{},d=u.res_date||resFromLog('pm_units',u.id);
-    return {id:u.id,gid:p.group_id||'',unit:(u.kind||'')+(u.no?' '+u.no:''),proj:p.name||'',buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.price||0}});
+    return {id:u.id,gid:p.group_id||'',unit:(u.kind||'')+(u.no?' '+u.no:''),proj:p.name||'',buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.price||0,why:u.delay_reason||''}});
 }
 function listOld(){
   const ps={};rows('projects').forEach(p=>ps[p.id]=p);
@@ -44,7 +46,7 @@ function listOld(){
   for(const u of us){const k=u.project_id+'|'+u.kind;cnt[k]=(cnt[k]||0)+1;
     if(u.status!=='محجوز')continue;
     const p=ps[u.project_id]||{},d=(u.res_date?String(u.res_date).slice(0,10):null)||pmResDate(u)||resFromLog('units',u.id);
-    out.push({id:u.id,unit:(u.kind||'')+' '+cnt[k],proj:p.name||('مشروع '+(p.no??'')),buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.actual||+u.p5||0})}
+    out.push({id:u.id,unit:(u.kind||'')+' '+cnt[k],proj:p.name||('مشروع '+(p.no??'')),buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.actual||+u.p5||0,why:u.delay_reason||''})}
   return out;
 }
 const V={old:{list:listOld,t:['projects','units','audit_log','pm_projects','pm_units'],sec:null},pm:{list:listPM,t:['pm_projects','pm_units','audit_log'],sec:null}};
@@ -91,8 +93,8 @@ function body(k){
   const all=V[k].list().filter(r=>!sc||r.gid===sc),late=[],soon=[],unk=[];let ok=0;
   for(const r of all){const c=classify(r);if(c==='late')late.push(r);else if(c==='soon')soon.push(r);else if(c==='unk')unk.push(r);else ok++}
   late.sort((a,b)=>b.days-a.days);soon.sort((a,b)=>b.days-a.days);
-  const row=(r,c)=>'<tr class="r'+c+'"><td><button type="button" class="lnk" data-go="'+esc(r.id)+'">'+esc(r.unit)+'</button></td><td>'+esc(r.proj)+'</td><td>'+(esc(r.buyer)||'—')+'</td><td class="num">'+(r.date?L(lbl(r.date)):'غير معروف')+'</td><td class="num">'+(r.days==null?'—':'<b>'+L(r.days)+'</b> يوم')+'</td><td class="num">'+(r.price?L(f(r.price)):'—')+'</td></tr>';
-  const tbl=(rs,c)=>'<div class="panel scroll"><table class="ralt"><thead><tr><th>الوحدة</th><th>المشروع</th><th>المشتري</th><th>تاريخ الحجز</th><th>من</th><th>السعر</th></tr></thead><tbody>'+rs.map(r=>row(r,c)).join('')+'</tbody></table></div>';
+  const row=(r,c)=>'<tr class="r'+c+'"><td><button type="button" class="lnk" data-go="'+esc(r.id)+'">'+esc(r.unit)+'</button></td><td>'+esc(r.proj)+'</td><td>'+(esc(r.buyer)||'—')+'</td><td class="num">'+(r.date?L(lbl(r.date)):'غير معروف')+'</td><td class="num">'+(r.days==null?'—':'<b>'+L(r.days)+'</b> يوم')+'</td><td class="num">'+(r.price?L(f(r.price)):'—')+'</td>'+(WHY()?'<td class="ralw">'+(esc(r.why)||'—')+'</td>':'')+'</tr>';
+  const tbl=(rs,c)=>'<div class="panel scroll"><table class="ralt"><thead><tr><th>الوحدة</th><th>المشروع</th><th>المشتري</th><th>تاريخ الحجز</th><th>من</th><th>السعر</th>'+(WHY()?'<th>سبب التأخير</th>':'')+'</tr></thead><tbody>'+rs.map(r=>row(r,c)).join('')+'</tbody></table></div>';
   let h='';
   if(!all.length)h='<p class="ralok">مفيش وحدات محجوزة دلوقتي.</p>';
   else{
@@ -141,7 +143,7 @@ function paint(){
     mark(k,late,soon);
   }
 }
-window.__ral={body,listPM,listOld,setDays};
+window.__ral={body,listPM,listOld,setDays,alertDays:()=>days};
 let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(paint,150)};
 new MutationObserver(later).observe(document.getElementById('app'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 setInterval(later,60*60*1000);

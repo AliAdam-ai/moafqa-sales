@@ -762,7 +762,7 @@ async function loadUsers(){
 <td><select class="uac" aria-label="الحالة"><option value="1"${u.active?' selected':''}>نشط</option><option value="0"${u.active?'':' selected'}>موقوف</option></select></td>
 <td><button type="button" class="x usv">حفظ</button> <button type="button" class="x upw">تغيير كلمة المرور</button> <span class="small um"></span></td></tr>`).join('');
 }
-const FN={no:'رقم المشروع',name:'اسم المشروع',descr:'الوصف',loc:'الموقع',kind:'النوع',area:'المساحة',plot:'القطعة',p36:'سعر 3.6%',p5:'سعر 5%',p7:'سعر 7%',actual:'سعر البيع الفعلي',status:'الحالة',buyer:'المشتري',res_date:'تاريخ الحجز',sale_date:'تاريخ البيع',project_id:'المشروع'};
+const FN={no:'رقم المشروع',name:'اسم المشروع',descr:'الوصف',loc:'الموقع',kind:'النوع',area:'المساحة',plot:'القطعة',p36:'سعر 3.6%',p5:'سعر 5%',p7:'سعر 7%',actual:'سعر البيع الفعلي',status:'الحالة',buyer:'المشتري',res_date:'تاريخ الحجز',sale_date:'تاريخ البيع',pay_type:'طريقة الدفع',bank:'البنك',deposit:'دفع العربون',marketer:'المسوّق',delay_reason:'سبب التأخير',project_id:'المشروع'};
 const fv=(k,v)=>v==null||v===''?'—':['p36','p5','p7','actual'].includes(k)?(+v?f(+v):'—'):k==='status'?(v||'متاح'):k==='project_id'?pn(PM()[v])||v:String(v);
 let AUD=null,audN=50;const LPG=50;
 const logOn=()=>location.hash.startsWith('#log');
@@ -897,6 +897,7 @@ if(!CFG.url||!CFG.key||/PUT_/.test(CFG.url+CFG.key))app.innerHTML='<div class="l
 <script src="feat.js"></script>
 <script src="s3d.js"></script>
 <script src="ralert.js"></script>
+<script src="deal.js"></script>
 <script src="msum.js"></script>
 </body>
 </html>
