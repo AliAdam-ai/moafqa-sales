@@ -164,7 +164,7 @@ nav.tabs a.pmh{display:none!important}
 .evb{display:inline-flex;align-items:center;gap:6px;position:relative}
 .evb .evn{position:absolute;top:-6px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--dn);color:#fff;font:700 12px/20px system-ui,sans-serif;font-style:normal;text-align:center}
 .evb .evn[hidden]{display:none}
-.evp{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:30;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);box-shadow:0 10px 30px rgb(0 0 0/.18);width:min(94vw,420px);max-height:75vh;overflow:auto;padding:12px}
+.evp{position:fixed;top:56px;left:8px;z-index:30;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);box-shadow:0 10px 30px rgb(0 0 0/.18);width:min(94vw,420px);max-height:75vh;overflow:auto;padding:12px}
 .evp[hidden]{display:none}
 .evh{display:grid;gap:2px;margin-bottom:6px}.evh small{color:var(--mute);font-size:12px}
 .evp h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}
