@@ -84,6 +84,15 @@ async function setDeal(t,id,patch){await ready;if(t!=='units'&&t!=='pm_units')th
   const p={};for(const k of DK)if(k in patch)p[k]=patch[k]==null||patch[k]===''?null:String(patch[k]).slice(0,200);
   const {error}=await SB.from(t).update(p).eq('id',String(id));if(error)throw error;
   const L=live[t],r=L&&L.rows.get(String(id));if(r)Object.assign(r,p);kick(t)}
-window.__sbx={watch,ready,twin,setFeat,setDeal};
+/* الإشعار على الموبايل (المرحلة التالتة): تسجيل الجهاز وشيله وإشعار تجريبي. قاعدة البيانات بتربط الجهاز بالمستخدم الداخل بس */
+const push={
+  async key(){await ready;let {data,error}=await SB.rpc('push_public_key');if(error)throw error;
+    if(!data){const r=await SB.functions.invoke('push',{body:{init:true}});if(r.error)throw r.error;data=r.data&&r.data.publicKey}
+    if(!data)throw new Error('no key');return data},
+  async add(j,ua){await ready;const {error}=await SB.rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:String(ua||'').slice(0,200)});if(error)throw error},
+  async drop(ep){await ready;const {error}=await SB.rpc('push_unsubscribe',{p_endpoint:ep});if(error)throw error},
+  async test(){await ready;const r=await SB.functions.invoke('push',{body:{test:true}});if(r.error)throw r.error;return r.data||{}}
+};
+window.__sbx={watch,ready,twin,setFeat,setDeal,push};
 window.__save=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
 })();

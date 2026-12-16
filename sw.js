@@ -2,7 +2,7 @@
 // بيخزّن واجهة البرنامج بس (الصفحة والسكربتات والأيقونات) عشان يفتح بسرعة ويشتغل كتطبيق.
 // البيانات نفسها مش بتتخزن هنا: أي طلب لقاعدة البيانات (Supabase) بيروح للنت مباشرة.
 // زوّد الرقم ده مع أي تحديث مهم عشان المستخدمين يشوفوا شريط "في تحديث جديد"
-const VERSION = 'v17';
+const VERSION = 'v18';
 const SHELL = 'moafqa-shell-' + VERSION;
 const LIBS = 'moafqa-libs-' + VERSION;
 const CORE = ['./', 'index.html', 'config.js', 'pm.js', 'pwa.js', 'logo.png', 'manifest.webmanifest',
@@ -44,4 +44,25 @@ self.addEventListener('fetch', e => {
     }))));
   }
   // أي حاجة تانية (قاعدة البيانات وتسجيل الدخول) مش بنلمسها
+});
+
+// الإشعار على الموبايل: بيوصل حتى والبرنامج مقفول (الحجز، البيع، الرجوع لمتاح، والحجوزات المتأخرة)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  const title = String(d.title || 'برنامج المبيعات').slice(0, 120);
+  e.waitUntil(self.registration.showNotification(title, {
+    body: String(d.body || '').slice(0, 500), tag: d.tag ? String(d.tag).slice(0, 60) : undefined,
+    icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png', lang: 'ar', dir: 'rtl',
+    data: { url: './' }
+  }));
+});
+// الضغط على الإشعار: يفتح البرنامج (أو يرجع للشباك المفتوح)
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const target = new URL('./', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus();
+    return self.clients.openWindow(target);
+  }));
 });

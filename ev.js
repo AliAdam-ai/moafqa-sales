@@ -2,6 +2,7 @@
    - سبب إجباري لما وحدة محجوزة أو مباعة ترجع متاحة. السبب بيتحفظ مع الوحدة، وقاعدة البيانات بتسجّله في unit_events.
    - جرس فيه الحركات: حجز، بيع، رجوع لمتاح ومعاه السبب، والحجوزات اللي عدّت مدة التنبيه من غير بيع.
    - رسالة صغيرة بتظهر لما حد تاني يحجز أو يبيع أو يلغي والبرنامج مفتوح.
+   - المرحلة التالتة: زرار في الجرس يفعّل الإشعار على الموبايل حتى والبرنامج مقفول.
    في المعاينة كل ده لصاحب البرنامج بس (PREVIEW). باقي المستخدمين مش بيشوفوا أي تغيير. */
 (function(){
 'use strict';
@@ -103,8 +104,8 @@ function mountBell(){
   const sk=nav.querySelector('.skinw');nav.insertBefore(w,sk||nav.querySelector('.who'));
   bell=w;panel=w.querySelector('.evp');
   const b=w.querySelector('.evb');
-  b.addEventListener('click',e=>{e.stopPropagation();open=!open;panel.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){draw();const {ev,late}=cur();markSeen(ev,late);badge()}});
-  panel.addEventListener('click',e=>{e.stopPropagation();const g=e.target.closest('[data-go]');if(g)go(g.dataset.tbl,g.dataset.go)});
+  b.addEventListener('click',e=>{e.stopPropagation();open=!open;panel.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){pmsg='';draw();pushRefresh();const {ev,late}=cur();markSeen(ev,late);badge()}});
+  panel.addEventListener('click',e=>{e.stopPropagation();const pb=e.target.closest('[data-push]');if(pb){pushAct(pb.dataset.push);return}const g=e.target.closest('[data-go]');if(g)go(g.dataset.tbl,g.dataset.go)});
   document.addEventListener('click',()=>{if(open)close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){close();b.focus()}});
   return w;
@@ -128,6 +129,7 @@ function item(x){
 function draw(){
   if(!panel)return;const {ev,late}=cur();
   let h='<div class="evh"><b>الإشعارات</b><small>الحجز والبيع والرجوع لمتاح، والحجوزات اللي عدّت '+L(window.__ral&&window.__ral.alertDays?window.__ral.alertDays():20)+' يوم</small></div>';
+  h+=pushBox();
   if(late.length)h+=`<h4>حجوزات متأخرة (${L(late.length)})</h4><ul>${late.slice(0,30).map(item).join('')}</ul>`;
   h+=`<h4>آخر الحركات</h4>`+(ev.length?`<ul>${ev.map(item).join('')}</ul>`:'<p class="empty">مفيش حركات لسه. أول حجز أو بيع أو إلغاء هيظهر هنا.</p>');
   panel.innerHTML=h;
@@ -138,6 +140,73 @@ function go(tbl,id){
   if(location.hash&&location.hash!=='#')location.hash='#';
   setTimeout(()=>{const tr=document.querySelector(`#ub tr[data-id="${CSS.escape(String(id))}"]`);if(!tr)return;
     tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('evflash');setTimeout(()=>tr.classList.remove('evflash'),2400)},80);
+}
+
+/* ---------- الإشعار على الموبايل (المرحلة التالتة) ----------
+   الجهاز بيتسجّل للمستخدم الداخل بس، والإشعار بيوصل حتى والبرنامج مقفول.
+   على الآيفون لازم البرنامج يكون متضاف للشاشة الرئيسية ومفتوح من الأيقونة (iOS 16.4 أو أحدث). */
+const UA=navigator.userAgent||'';
+const IOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const CAN=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window.isSecureContext!==false;
+let pst='',pmsg='',pbusy=false;
+const P=()=>X()&&X().push;
+async function swReg(){if(!('serviceWorker' in navigator))return null;return navigator.serviceWorker.getRegistration().then(r=>r||null).catch(()=>null)}
+async function pushState(){
+  if(!CAN())return IOS&&!STANDALONE()?'ios':'nosupport';
+  if(Notification.permission==='denied')return 'denied';
+  const r=await swReg();if(!r)return 'nosw';
+  const sub=await r.pushManager.getSubscription().catch(()=>null);
+  return sub&&Notification.permission==='granted'?'on':'off';
+}
+async function pushRefresh(){try{pst=await pushState()}catch(e){pst='off'}if(open)draw()}
+function b64u(k){const p='='.repeat((4-k.length%4)%4),b=atob((k+p).replace(/-/g,'+').replace(/_/g,'/'));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function pushBox(){
+  if(!pst)return '';
+  const m=pmsg?`<p class="evpm" role="status">${esc(pmsg)}</p>`:'';
+  const dis=pbusy?' disabled':'';
+  let body='';
+  if(pst==='on')body=`<p>الإشعارات شغالة على الجهاز ده، وهتوصلك حتى والبرنامج مقفول.</p><div class="evpa"><button type="button" class="btn" data-push="test"${dis}>إشعار تجريبي</button><button type="button" class="btn ghost" data-push="off"${dis}>وقّف الإشعارات هنا</button></div>`;
+  else if(pst==='off')body=`<p>فعّل الإشعارات عشان يوصلك الحجز والبيع والإلغاء والحجوزات المتأخرة على الجهاز ده، حتى والبرنامج مقفول.</p><div class="evpa"><button type="button" class="btn" data-push="on"${dis}>فعّل الإشعارات على الجهاز ده</button></div>`;
+  else if(pst==='ios')body=`<p>على الآيفون: افتح البرنامج من Safari، اضغط زرار المشاركة، واختار "إضافة إلى الشاشة الرئيسية". افتح البرنامج من الأيقونة الجديدة، وارجع هنا وفعّل الإشعارات.</p>`;
+  else if(pst==='denied')body=`<p>الإشعارات مقفولة للبرنامج على الجهاز ده. افتحها من إعدادات المتصفح أو الجوال، وبعدين ارجع هنا وفعّلها.</p>`;
+  else if(pst==='nosw')body=`<p>البرنامج لسه بيجهّز نفسه على الجهاز ده. حدّث الصفحة وجرّب تاني.</p>`;
+  else body=`<p>المتصفح ده مش بيدعم الإشعارات. جرّب Chrome أو Safari بآخر إصدار.</p>`;
+  return `<section class="evpush"><h4>الإشعار على الجهاز ده</h4>${body}${m}</section>`;
+}
+async function pushAct(a){
+  if(pbusy||!P())return;
+  if(a==='on'){
+    // طلب الإذن لازم يبقى أول حاجة بعد الضغطة (الآيفون بيرفضه لو اتأخر)
+    let perm='default';
+    try{perm=await Notification.requestPermission()}catch(e){}
+    if(perm!=='granted'){pmsg=perm==='denied'?'الإذن اترفض. تقدر تفتحه من إعدادات المتصفح أو الجوال.':'لسه ما وافقتش على الإشعارات.';await pushRefresh();return}
+    pbusy=true;pmsg='بيتفعّل...';draw();
+    try{
+      const r=await swReg();if(!r)throw new Error('sw');
+      const key=await P().key();
+      let sub=await r.pushManager.getSubscription();
+      if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+      await P().add(sub.toJSON(),UA);
+      pmsg='اتفعّلت. جرّب "إشعار تجريبي" عشان تتأكد.';
+    }catch(e){pmsg='ما قدرتش أفعّلها دلوقتي. اتأكد من النت وجرّب تاني.'}
+    pbusy=false;await pushRefresh();return;
+  }
+  if(a==='off'){
+    pbusy=true;pmsg='';draw();
+    try{const r=await swReg();const sub=r&&await r.pushManager.getSubscription();
+      if(sub){try{await P().drop(sub.endpoint)}catch(e){}await sub.unsubscribe()}
+      pmsg='الإشعارات وقفت على الجهاز ده.'}catch(e){pmsg='ما قدرتش أوقفها دلوقتي. جرّب تاني.'}
+    pbusy=false;await pushRefresh();return;
+  }
+  if(a==='test'){
+    pbusy=true;pmsg='بيتبعت...';draw();
+    try{const r=await swReg();const sub=r&&await r.pushManager.getSubscription();if(sub)await P().add(sub.toJSON(),UA);
+      const o=await P().test();
+      pmsg=o&&o.ok>0?'اتبعت. المفروض يظهر لك إشعار خلال ثواني.':o&&o.none?'الجهاز ده مش متسجّل. اضغط "وقّف" وبعدين فعّلها تاني.':'ما وصلش. اضغط "وقّف" وبعدين فعّلها تاني.'}
+    catch(e){pmsg='ما قدرتش أبعت دلوقتي. اتأكد من النت وجرّب تاني.'}
+    pbusy=false;draw();
+  }
 }
 
 /* ---------- رسالة الحركة الجديدة ---------- */
