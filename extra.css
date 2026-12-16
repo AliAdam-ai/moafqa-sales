@@ -192,3 +192,13 @@ nav.tabs a.pmh{display:none!important}
 @media (prefers-reduced-motion:reduce){#ub tr.evflash td{animation:none;background:var(--upbg)}}
 @media (max-width:640px){.evb span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 @media print{.evw,#ev_t{display:none!important}}
+
+/* الإشعار على الموبايل (المرحلة التالتة) */
+.evpush{border:1px solid var(--line);background:var(--bg,transparent);padding:8px 10px;margin:6px 0 2px}
+.evpush h4{margin:0 0 4px!important}
+.evpush p{margin:0 0 6px;font-size:13px;line-height:1.7}
+.evpa{display:flex;flex-wrap:wrap;gap:6px}
+.evpa .btn{background:transparent;font:inherit;font-size:13px;padding:0 12px;min-height:40px;cursor:pointer}
+.evpa .btn.ghost{border-color:var(--line);color:var(--mute)}
+.evpa .btn:disabled{opacity:.55;cursor:default}
+.evpm{color:var(--mute);font-size:12px!important;margin:6px 0 0!important}
