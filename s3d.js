@@ -75,8 +75,9 @@ function lotsOld(){
 /* متابعة المشاريع */
 function lotsPM(){
   const gs=rows('pm_groups').sort((a,b)=>(a.sort||0)-(b.sort||0)),go={},gm={};gs.forEach((g,i)=>{go[g.id]=i;gm[g.id]=g});
-  const ps=rows('pm_projects').sort((a,b)=>((go[a.group_id]??999)-(go[b.group_id]??999))||(a.sort||0)-(b.sort||0)||String(a.name).localeCompare(String(b.name),'ar',{numeric:true}));
-  const all=rows('pm_units'),T={sold:0,res:0,av:0};
+  const sc=window.PM&&window.PM.scope?window.PM.scope():'';
+  const ps=rows('pm_projects').filter(p=>!sc||p.group_id===sc).sort((a,b)=>((go[a.group_id]??999)-(go[b.group_id]??999))||(a.sort||0)-(b.sort||0)||String(a.name).localeCompare(String(b.name),'ar',{numeric:true}));
+  const pids=new Set(ps.map(p=>p.id)),all=rows('pm_units').filter(u=>pids.has(u.project_id)),T={sold:0,res:0,av:0};
   const lots=ps.map(p=>{const us=all.filter(u=>u.project_id===p.id).sort((a,b)=>(+a.sort||0)-(+b.sort||0)||cmp(a.id,b.id));
     const tower=us.filter(u=>!VK.includes(u.kind)),any=tower.some(u=>floorNo(u)!=null);let seq=0;
     const used=[...new Set(tower.map(floorNo).filter(x=>x!=null))].sort((a,b)=>a-b),rank={};used.forEach((x,i)=>rank[x]=i);
@@ -100,6 +101,17 @@ const allowed=k=>V[k].modes.filter(m=>m!=='net'||!fh('net'));
 function ctl(k){const v=V[k],box=v.sec&&v.sec.querySelector('.s3m');if(!box)return;const ms=allowed(k);if(!ms.includes(v.mode))v.mode='st';
   const h='<span class="s3ml" id="s3ml_'+k+'">لون الوحدات حسب</span>'+ms.map(m=>'<button type="button" data-m="'+m+'" aria-pressed="'+(m===v.mode)+'">'+MODES[m]+'</button>').join('');
   if(box.innerHTML!==h)box.innerHTML=h}
+/* الضغط على وحدة أو اسم مشروع في الـ 3D بيفتح تفاصيلها (تجربة لصاحب البرنامج الأول) */
+const canPick=()=>!!(ME&&ME.owner);
+function flash(el){if(!el)return;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+  el.classList.remove('ralfl');void el.offsetWidth;el.classList.add('ralfl')}
+function onPick(k,key,u){
+  if(!canPick()||key==null)return;
+  if(k==='pm'){if(!window.PM)return;if(u&&u.id!=null)window.PM.openUnit(u.id);else window.PM.openProject(key);return}
+  const root=document.getElementById('v_old');if(!root)return;
+  const el=(u&&u.id!=null&&root.querySelector('tr[data-id="'+CSS.escape(String(u.id))+'"]'))||root.querySelector('tr[data-p="'+CSS.escape(String(key))+'"]');
+  flash(el);
+}
 function mount(k){
   const root=document.getElementById('v_'+k);if(!root)return;
   const v=V[k];
@@ -112,17 +124,18 @@ function mount(k){
   sec.querySelector('.s3m').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;v.mode=b.dataset.m;try{localStorage.setItem(LS+k,v.mode)}catch(_){}ctl(k);v.dirty=true;draw(k)});
   ctl(k);
   if(v.scene)try{v.scene.destroy()}catch(e){}
-  v.scene=window.Scene3D?Scene3D(sec.querySelector('.s3h'),{legend:LEG}):null;
+  v.scene=window.Scene3D?Scene3D(sec.querySelector('.s3h'),{legend:LEG,onPick:(key,u)=>onPick(k,key,u)}):null;
   v.dirty=true;draw(k);
 }
 function draw(k){const v=V[k];if(!v.sec||!v.dirty)return;const root=document.getElementById('v_'+k);if(!root||root.hidden)return;
   v.dirty=false;const {lots,T,n}=v.build();
   v.sec.querySelector('.s3sum').innerHTML=n?L(f(n))+' وحدة: '+L(T.sold)+' مباع، '+L(T.res)+' محجوز، '+L(T.av)+' متاح.':'لا توجد وحدات بعد.';
   ctl(k);const lg=paint(lots,v.mode);
-  if(v.scene){v.scene.legend(lg);v.scene.set(lots)}
+  const sk=k==='pm'&&window.PM&&window.PM.scope?window.PM.scope():'',rf=v.sk!==undefined&&v.sk!==sk;v.sk=sk;
+  if(v.scene){v.scene.legend(lg);v.scene.set(lots,rf?{refit:true}:undefined)}
 }
 window.__s3d={lotsOld,lotsPM,paint};
-let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{mount('old');mount('pm');draw('old');draw('pm')},120)};
+let tm=null;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{const sk=window.PM&&window.PM.scope?window.PM.scope():'';if(V.pm.sk!==undefined&&V.pm.sk!==sk)V.pm.dirty=true;mount('old');mount('pm');draw('old');draw('pm')},120)};
 new MutationObserver(later).observe(document.getElementById('app'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 (async()=>{const X=window.__sbx;if(!X)return;X.cache={};try{ME=(await X.ready).me}catch(e){}
   for(const k in V)for(const t of V[k].t){try{const Lv=X.cache[t]||await X.watch(t);X.cache[t]=Lv;Lv.subs.add(()=>{V[k].dirty=true;later()})}catch(e){}}
