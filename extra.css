@@ -156,3 +156,6 @@ nav.tabs a.pmh{display:none!important}
 .dealm .dsm{width:min(100%,480px);height:auto;max-height:90vh;border-inline-start:4px solid var(--gold);border-radius:12px}
 .ralw{max-width:240px;white-space:normal}
 .mknew{margin-top:8px;align-items:center}.mknew[hidden]{display:none!important}.mknew input{flex:1;min-width:160px}
+.ms-bar .ms-scl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ms-mute)}
+.ms-bar select.ms-sc{min-height:40px;max-width:min(260px,60vw);font:inherit;font-size:15px;padding:0 10px;border:1px solid var(--ms-ink);background:var(--ms-card);color:var(--ms-ink);border-radius:0;width:auto;margin:0;cursor:pointer}
+.ms-bar select.ms-sc:focus-visible{outline:2px solid var(--ms-gold);outline-offset:2px}

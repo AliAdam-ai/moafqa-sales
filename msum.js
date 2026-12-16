@@ -19,9 +19,9 @@ const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const net=(p,c)=>window.__unitNet?window.__unitNet(p,c):(()=>{const comm=p*0.025,pr=p-c-comm,sup=pr*0.2;return {comm,pr,sup,net:pr-sup}})();
 
 /* مشاريع يذبل: قائمة الدخل بنفس حسابات ملف الأسعار المقترحة */
-function calcOld(){
+function calcOld(pid){
   const ps=rows('projects').sort((a,b)=>a.no-b.no),pmap={};ps.forEach(p=>pmap[p.id]=p);
-  const us=rows('units').sort((a,b)=>((pmap[a.project_id]||{}).no-(pmap[b.project_id]||{}).no)||(a.sort||0)-(b.sort||0)||cmp(a.id,b.id));
+  const us=rows('units').filter(u=>pid==null||u.project_id===pid).sort((a,b)=>((pmap[a.project_id]||{}).no-(pmap[b.project_id]||{}).no)||(a.sort||0)-(b.sort||0)||cmp(a.id,b.id));
   const CO={};rows('unit_costs').forEach(c=>{if(c&&c.id!=null&&isFinite(+c.cost))CO[c.id]=+c.cost});
   const Z=()=>({n:0,sale:0,cost:0,comm:0,pr:0,sup:0,net:0});
   const S={sold:Z(),res:Z(),av:Z(),all:Z(),exp:Z()},P={},loss=[],miss=[],cnt={};
@@ -77,6 +77,10 @@ function isTable(S){
     row('صافي الربح من التكلفة',(o,d)=>d?pc(o.pct):pc(o.cost?o.net/o.cost:null),'pct')+
     '</tbody></table>';
 }
+function isSec(O,title){
+  return '<section class="ms-sec"><h2>'+title+'</h2><p class="ms-note">المباع والمحجوز بسعر البيع الفعلي، ولو مفيش سعر فعلي متسجل بسعر الـ 5%. والمتاح بسعر الـ 5%. المتوقع هو كل الوحدات بسعر الـ 5% زي ملف الأسعار المقترحة، والفرق هو الإجمالي ناقص المتوقع.</p><div class="ms-panel">'+isTable(O.S)+'</div>'+
+    (O.miss.length?'<p class="ms-note">'+L(O.miss.length)+' وحدة مش داخلة في القائمة لأن تكلفتها مش متسجلة: '+esc(O.miss.slice(0,6).join('، '))+(O.miss.length>6?' وغيرها':'')+'.</p>':'')+'</section>';
+}
 function bars(P){
   if(!P.length)return '<p class="ms-note">مفيش مشاريع لها تكاليف.</p>';
   const lo=Math.min(0,...P.map(p=>p.net)),hi=Math.max(0,...P.map(p=>p.net)),span=(hi-lo)||1,z=(-lo)/span*100;
@@ -92,15 +96,95 @@ function lossTable(loss){
     loss.map(x=>'<tr><td>'+esc(x.proj)+'</td><td>'+esc(x.unit)+(x.descr?' <small>('+esc(x.descr)+')</small>':'')+'</td><td>'+L(esc(x.plot))+'</td><td class="n">'+L(f(x.cost))+'</td><td class="n">'+L(f(x.price))+'</td><td class="n">'+acc(x.net)+'</td></tr>').join('')+
     '<tr class="sub"><td colspan="5"><b>الإجمالي ('+L(loss.length)+' وحدات)</b></td><td class="n"><b>'+acc(tot)+'</b></td></tr></tbody></table></div>';
 }
-function pmTable(M){
+function pmTable(M,lab,noNp){
   const stk=g=>{const n=g.s+g.r+g.a;if(!n)return '';const w=x=>(x/n*100).toFixed(2)+'%';
     return '<div class="ms-stk" dir="rtl" title="'+g.s+' مباع، '+g.r+' محجوز، '+g.a+' متاح">'+(g.s?'<i class="s" style="width:'+w(g.s)+'"></i>':'')+(g.r?'<i class="r" style="width:'+w(g.r)+'"></i>':'')+(g.a?'<i class="a" style="width:'+w(g.a)+'"></i>':'')+'</div>'};
-  const tr=(g,b)=>'<tr'+(b?' class="sub"':'')+'><td>'+esc(g.name)+'</td><td class="n">'+L(g.np)+'</td><td class="n">'+L(g.s)+'</td><td class="n">'+L(g.r)+'</td><td class="n">'+L(g.a)+'</td><td>'+stk(g)+'</td><td class="n">'+L(f(g.sv))+'</td><td class="n">'+L(f(g.rv))+'</td></tr>';
-  return '<div class="ms-panel"><div class="ms-leg"><span><i style="background:var(--ms-gold)"></i>مباع</span><span><i style="background:repeating-linear-gradient(135deg,var(--ms-gold) 0 3px,transparent 3px 6px);outline:1px solid var(--ms-gold);outline-offset:-1px"></i>محجوز</span><span><i style="outline:1px solid var(--ms-mute);outline-offset:-1px"></i>متاح</span></div><table><thead><tr><th scope="col">المجموعة</th><th scope="col" class="n">مشاريع</th><th scope="col" class="n">مباع</th><th scope="col" class="n">محجوز</th><th scope="col" class="n">متاح</th><th scope="col">التوزيع</th><th scope="col" class="n">قيمة المباع</th><th scope="col" class="n">قيمة المحجوز</th></tr></thead><tbody>'+
+  const tr=(g,b)=>'<tr'+(b?' class="sub"':'')+'><td>'+esc(g.name)+'</td>'+(noNp?'':'<td class="n">'+L(g.np)+'</td>')+'<td class="n">'+L(g.s)+'</td><td class="n">'+L(g.r)+'</td><td class="n">'+L(g.a)+'</td><td>'+stk(g)+'</td><td class="n">'+L(f(g.sv))+'</td><td class="n">'+L(f(g.rv))+'</td></tr>';
+  return '<div class="ms-panel"><div class="ms-leg"><span><i style="background:var(--ms-gold)"></i>مباع</span><span><i style="background:repeating-linear-gradient(135deg,var(--ms-gold) 0 3px,transparent 3px 6px);outline:1px solid var(--ms-gold);outline-offset:-1px"></i>محجوز</span><span><i style="outline:1px solid var(--ms-mute);outline-offset:-1px"></i>متاح</span></div><table><thead><tr><th scope="col">'+(lab||'المجموعة')+'</th>'+(noNp?'':'<th scope="col" class="n">مشاريع</th>')+'<th scope="col" class="n">مباع</th><th scope="col" class="n">محجوز</th><th scope="col" class="n">متاح</th><th scope="col">التوزيع</th><th scope="col" class="n">قيمة المباع</th><th scope="col" class="n">قيمة المحجوز</th></tr></thead><tbody>'+
     M.list.map(g=>tr(g)).join('')+tr(M.T,true)+'</tbody></table></div>';
 }
 
+/* المرحلة التالتة: فلتر الملخص. SC = all | o (يذبل كله) | o:<مشروع يذبل> | g:<مجموعة> | p:<مشروع>.
+   لعلي بس لحد ما المراحل كلها تخلص، وغيره بيشوف الملخص زي ما هو. */
+let SC='all';
+const OWN=()=>!!(ME&&ME.owner);
+const TWN=/^يذبل\s*\d+$/;
+const oldPs=()=>rows('projects').sort((a,b)=>a.no-b.no);
+const pName=p=>p.name||('مشروع '+(p.no??''));
+function pmGroups(){
+  const ps=rows('pm_projects');
+  return rows('pm_groups').sort((a,b)=>(a.sort||0)-(b.sort||0)).map(g=>({g,ps:ps.filter(p=>p.group_id===g.id).sort((a,b)=>(a.sort||0)-(b.sort||0)||String(a.name).localeCompare(String(b.name),'ar',{numeric:true}))}))
+    .filter(x=>!(x.ps.length&&x.ps.every(p=>TWN.test(String(p.name||'').trim()))));
+}
+function scope(){
+  if(!OWN()||!SC||SC==='all')return {k:'all'};
+  const i=SC.indexOf(':'),t=i<0?SC:SC.slice(0,i),id=i<0?'':SC.slice(i+1);
+  if(t==='o'){if(!id)return {k:'o',label:'مشاريع يذبل'};const p=oldPs().find(x=>String(x.id)===id);return p?{k:'o',pid:p.id,label:'مشاريع يذبل / '+pName(p)}:{k:'all'}}
+  const G=pmGroups();
+  if(t==='g'){const x=G.find(x=>String(x.g.id)===id);return x?{k:'g',gid:x.g.id,label:x.g.name}:{k:'all'}}
+  if(t==='p'){for(const x of G){const p=x.ps.find(p=>String(p.id)===id);if(p)return {k:'g',gid:x.g.id,pid:p.id,label:x.ps.length>1?x.g.name+' / '+p.name:p.name}}}
+  return {k:'all'};
+}
+function scOpts(){
+  const o=(v,t)=>'<option value="'+esc(v)+'"'+(v===SC?' selected':'')+'>'+esc(t)+'</option>';
+  let h=o('all','كل المشاريع');
+  h+='<optgroup label="مشاريع يذبل">'+o('o','مشاريع يذبل كلها')+oldPs().map(p=>o('o:'+p.id,pName(p))).join('')+'</optgroup>';
+  for(const x of pmGroups()){
+    if(x.ps.length===1)h+='<optgroup label="'+esc(x.g.name)+'">'+o('p:'+x.ps[0].id,x.ps[0].name)+'</optgroup>';
+    else h+='<optgroup label="'+esc(x.g.name)+'">'+o('g:'+x.g.id,'المجموعة كلها')+x.ps.map(p=>o('p:'+p.id,p.name)).join('')+'</optgroup>';
+  }
+  return h;
+}
+/* أعداد وقيم لكل مشروع في المجموعة، أو لكل نوع وحدة لو اخترت مشروع */
+function calcScope(gid,pid){
+  const ps=(pmGroups().find(x=>x.g.id===gid)||{ps:[]}).ps.filter(p=>pid==null||p.id===pid),ids=new Set(ps.map(p=>p.id));
+  const Z=n=>({name:n,s:0,r:0,a:0,sv:0,rv:0,av:0,np:0}),R={},order=[];
+  const us=rows('pm_units').filter(u=>ids.has(u.project_id));
+  const key=u=>pid==null?u.project_id:(u.kind||'بدون نوع');
+  if(pid==null)ps.forEach(p=>{R[p.id]=Z(p.name);order.push(p.id)});
+  for(const u of us){const k=key(u);if(!R[k]){R[k]=Z(String(k));order.push(k)}const g=R[k];
+    if(u.status==='مباع'){g.s++;g.sv+=+u.price||0}else if(u.status==='محجوز'){g.r++;g.rv+=+u.price||0}else{g.a++;g.av+=+u.min_price||+u.price||0}}
+  const list=order.map(k=>R[k]);list.forEach(g=>g.np=1);
+  const T={name:'الإجمالي',s:0,r:0,a:0,sv:0,rv:0,av:0,np:ps.length};for(const g of list)for(const k of ['s','r','a','sv','rv','av'])T[k]+=g[k];
+  return {list,T,np:ps.length};
+}
+function lateIn(l){l=l.filter(x=>x.days!=null).sort((a,b)=>b.days-a.days);return l[0]?{n:l.length,top:l[0]}:null}
+const alertP=od=>od?'<p class="ms-alert">'+(od.n===1?'فيه حجز واحد: ':'فيه '+L(od.n)+' حجوزات، وأقدمها ')+esc(od.top.unit)+' في '+esc(od.top.proj)+' من '+L(od.top.days)+' يوم'+(od.top.buyer?'':' ومن غير اسم مشتري')+'.</p>':'';
+const kpiH=(t,v,s,neg)=>'<div class="ms-kpi"><span>'+t+'</span><b'+(neg?' class="neg"':'')+'>'+v+'</b><small>'+s+'</small></div>';
+const headH=(now,lbl,src)=>'<header class="ms-head"><h1 id="ms_t">ملخص مبيعات موافقة العقارية</h1><p>'+esc(lbl)+'. الأرقام حتى '+dstr(now)+'، '+src+'.</p></header>';
+const footH=now=>'<footer class="ms-foot"><p>اتعمل من برنامج متابعة المبيعات يوم '+dstr(now)+'.</p></footer>';
+function bodyOld(s){
+  const O=calcOld(s.pid),A=O.S.all,now=new Date();
+  let od=null;try{const r=window.__ral;if(r){const um={};rows('units').forEach(u=>um[u.id]=u.project_id);od=lateIn(r.listOld().filter(x=>s.pid==null||um[x.id]===s.pid))}}catch(e){}
+  let h=headH(now,s.label,'من تبويب مشاريع يذبل');
+  h+='<div class="ms-kpis">'+
+    kpiH('وحدات مباعة',L(f(O.soldN)),'بقيمة '+L(f(O.soldV))+' ريال')+
+    kpiH('وحدات محجوزة',L(f(O.resN)),'بقيمة '+L(f(O.resV))+' ريال')+
+    kpiH('وحدات متاحة',L(f(O.avN)),'بسعر الـ 5% '+L(f(O.avV))+' ريال')+
+    kpiH('صافي الربح المتوقع',L(sg(A.net)),pc(A.cost?A.net/A.cost:null)+' من التكلفة',A.net<0)+'</div>';
+  h+=alertP(od);
+  h+=isSec(O,'قائمة الدخل لـ '+esc(s.label));
+  if(s.pid==null)h+='<section class="ms-sec"><h2>صافي الربح لكل مشروع</h2><p class="ms-note">الرقم الصغير نسبة صافي الربح من التكلفة.</p><div class="ms-panel">'+bars(O.P)+'</div></section>';
+  h+='<section class="ms-sec"><h2>وحدات بتخسر بالأسعار الحالية</h2><p class="ms-note">صافي الخسارة بعد السعي والإشراف.</p>'+lossTable(O.loss)+'</section>';
+  return h+footH(now);
+}
+function bodyPM(s){
+  const M=calcScope(s.gid,s.pid),T=M.T,n=T.s+T.r+T.a,now=new Date();
+  let od=null;try{const r=window.__ral;if(r){const um={};rows('pm_units').forEach(u=>um[u.id]=u.project_id);od=lateIn(r.listPM().filter(x=>x.gid===s.gid&&(s.pid==null||um[x.id]===s.pid)))}}catch(e){}
+  let h=headH(now,s.label,'من متابعة المشاريع');
+  h+='<div class="ms-kpis">'+
+    kpiH('وحدات مباعة',L(f(T.s)),'بقيمة '+L(f(T.sv))+' ريال')+
+    kpiH('وحدات محجوزة',L(f(T.r)),'بقيمة '+L(f(T.rv))+' ريال')+
+    kpiH('وحدات متاحة',L(f(T.a)),'بالحد الأدنى '+L(f(T.av))+' ريال')+
+    kpiH('نسبة المباع',pc(n?T.s/n:null),L(f(n))+' وحدة'+(s.pid==null?' في '+L(f(M.np))+' مشروع':''))+'</div>';
+  h+=alertP(od);
+  h+='<section class="ms-sec"><h2>قائمة الدخل</h2><p class="ms-note">تكاليف '+(s.pid==null?'المشاريع دي':'المشروع ده')+' مش متسجلة لسه، فمفيش قائمة دخل. لما التكاليف تتسجل هتتحسب بنفس طريقة يذبل: سعي الوسطاء 2.5% والإشراف 20% من الربح.</p></section>';
+  h+='<section class="ms-sec"><h2>'+(s.pid==null?'المشاريع':'الوحدات حسب النوع')+'</h2><p class="ms-note">المباع والمحجوز بسعرهم المتسجل، والمتاح بالحد الأدنى.</p>'+(M.list.length?pmTable(M,s.pid==null?'المشروع':'نوع الوحدة',true):'<p class="ms-note">مفيش وحدات.</p>')+'</section>';
+  return h+footH(now);
+}
+
 function body(){
+  const sc=scope();if(sc.k==='o')return bodyOld(sc);if(sc.k==='g')return bodyPM(sc);
   const O=calcOld(),M=calcPM(),od=oldest(),now=new Date(),A=O.S.all;
   const kpi=(t,v,s,neg)=>'<div class="ms-kpi"><span>'+t+'</span><b'+(neg?' class="neg"':'')+'>'+v+'</b><small>'+s+'</small></div>';
   let h='<header class="ms-head"><h1 id="ms_t">ملخص مبيعات موافقة العقارية</h1><p>الأرقام حتى '+dstr(now)+'. أعداد الوحدات من متابعة المشاريع، وقائمة الدخل من تبويب مشاريع يذبل.</p></header>';
@@ -110,8 +194,7 @@ function body(){
     kpi('وحدات متاحة',L(f(M.T.a)),'بالحد الأدنى '+L(f(M.T.av))+' ريال')+
     kpi('صافي ربح يذبل المتوقع',L(sg(A.net)),pc(A.cost?A.net/A.cost:null)+' من التكلفة',A.net<0)+'</div>';
   if(od)h+='<p class="ms-alert">'+(od.n===1?'فيه حجز واحد: ':'فيه '+L(od.n)+' حجوزات، وأقدمها ')+esc(od.top.unit)+' في '+esc(od.top.proj)+' من '+L(od.top.days)+' يوم'+(od.top.buyer?'':' ومن غير اسم مشتري')+'.</p>';
-  h+='<section class="ms-sec"><h2>قائمة الدخل لمشاريع يذبل</h2><p class="ms-note">المباع والمحجوز بسعر البيع الفعلي، ولو مفيش سعر فعلي متسجل بسعر الـ 5%. والمتاح بسعر الـ 5%. المتوقع هو كل الوحدات بسعر الـ 5% زي ملف الأسعار المقترحة، والفرق هو الإجمالي ناقص المتوقع.</p><div class="ms-panel">'+isTable(O.S)+'</div>'+
-    (O.miss.length?'<p class="ms-note">'+L(O.miss.length)+' وحدة مش داخلة في القائمة لأن تكلفتها مش متسجلة: '+esc(O.miss.slice(0,6).join('، '))+(O.miss.length>6?' وغيرها':'')+'.</p>':'')+'</section>';
+  h+=isSec(O,'قائمة الدخل لمشاريع يذبل');
   h+='<section class="ms-sec"><h2>صافي الربح لكل مشروع</h2><p class="ms-note">الرقم الصغير نسبة صافي الربح من التكلفة.</p><div class="ms-panel">'+bars(O.P)+'</div></section>';
   h+='<section class="ms-sec"><h2>وحدات بتخسر بالأسعار الحالية</h2><p class="ms-note">صافي الخسارة بعد السعي والإشراف.</p>'+lossTable(O.loss)+'</section>';
   h+='<section class="ms-sec"><h2>متابعة المشاريع</h2><p class="ms-note">المباع والمحجوز بسعرهم المتسجل.</p>'+pmTable(M)+'</section>';
@@ -182,10 +265,10 @@ async function buildPdf(){
     const cv=await window.modernScreenshot.domToCanvas(doc,Object.assign({scale:k,width:W,height:H,backgroundColor:bgc},fcss?{font:{cssText:fcss,preferredFormat:'woff2'}}:{}));
     const {jsPDF}=window.jspdf,P=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true});
     /* كل مجموعة تبدأ صفحة جديدة، ولو مجموعة أطول من صفحة تتقسم */
-    const grp=[blocks.slice(0,2),blocks.slice(2,3),blocks.slice(3)].filter(g=>g.length);
+    const grp=(scope().k==='g'?[blocks]:[blocks.slice(0,2),blocks.slice(2,3),blocks.slice(3)]).filter(g=>g.length);
     const pages=[].concat(...grp.map(g=>paginate(g,maxH)));
     const n=pages.length;let i=0;
-    const ttl='ملخص الإدارة '+iso(new Date());
+    const ttl='ملخص الإدارة '+(scope().label?scope().label+' ':'')+iso(new Date());
     for(const pg of pages){if(i)P.addPage();i++;
       P.setFillColor(bgRGB[0],bgRGB[1],bgRGB[2]);P.rect(0,0,PW,PH,'F');
       for(const s of pg){const sh=Math.max(1,Math.round((s.b-s.t)*k)),c=document.createElement('canvas');c.width=cv.width;c.height=sh;
@@ -199,17 +282,19 @@ async function buildPdf(){
 async function pdf(btn){
   const msg=dlg.querySelector('.ms-msg'),lbl=btn.textContent;btn.disabled=true;btn.textContent='بيتجهز الملف…';msg.textContent='';
   try{const blob=await buildPdf();if(blob.size<2000)throw new Error('empty');
-    if(window.__save)window.__save('ملخص-الإدارة-'+iso(new Date())+'.pdf',blob);msg.textContent='اتنزل الملف.'}
+    if(window.__save)window.__save('ملخص-الإدارة-'+(scope().label?scope().label.replace(/[\\/:*?"<>|\s]+/g,'-')+'-':'')+iso(new Date())+'.pdf',blob);msg.textContent='اتنزل الملف.'}
   catch(e){console.error('msum pdf',e);msg.textContent='ما قدرتش أجهز الملف، فتحت لك الطباعة: اختار حفظ كـ PDF.';printFallback()}
   finally{btn.disabled=false;btn.textContent=lbl}
 }
 function render(){if(dlg&&dlg.open)dlg.querySelector('.ms-doc').innerHTML=body()}
 function open(){
   if(!dlg){dlg=document.createElement('dialog');dlg.className='msum';dlg.setAttribute('aria-labelledby','ms_t');
-    dlg.innerHTML='<div class="ms-bar"><strong>ملخص الإدارة</strong><div><span class="ms-msg" role="status" aria-live="polite"></span>'+'<button type="button" class="pri" data-a="pdf">تنزيل PDF</button>'+'<button type="button" data-a="x">إغلاق</button></div></div><div class="ms-doc"></div>';
+    dlg.innerHTML='<div class="ms-bar"><strong>ملخص الإدارة</strong><div><span class="ms-msg" role="status" aria-live="polite"></span>'+(OWN()?'<label class="ms-scl">عرض<select class="ms-sc"></select></label>':'')+'<button type="button" class="pri" data-a="pdf">تنزيل PDF</button>'+'<button type="button" data-a="x">إغلاق</button></div></div><div class="ms-doc"></div>';
     dlg.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
       if(b.dataset.a==='x')dlg.close();else if(b.dataset.a==='pdf')pdf(b)});
+    dlg.addEventListener('change',e=>{const sel=e.target.closest('select.ms-sc');if(!sel)return;SC=sel.value;dlg.querySelector('.ms-doc').innerHTML=body();dlg.scrollTop=0});
     document.body.appendChild(dlg)}
+  const sel=dlg.querySelector('select.ms-sc');if(sel){if(scope().k==='all')SC='all';sel.innerHTML=scOpts()}
   dlg.querySelector('.ms-doc').innerHTML=body();
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
   dlg.scrollTop=0;
@@ -230,5 +315,5 @@ const app=document.getElementById('app');if(app)new MutationObserver(later).obse
   later();
 })();
 if(window.__feat)window.__feat.on(later);
-window.__msum={body,calcOld,calcPM,file,open,buildPdf,paginate};
+window.__msum={body,calcOld,calcPM,file,open,buildPdf,paginate,scope,setScope:v=>{SC=v||'all'},calcScope};
 })();
