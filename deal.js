@@ -6,7 +6,7 @@
 const KEYS=['pay_type','bank','deposit','marketer','delay_reason'];
 const PAY=['كاش','تمويل'],DEP=['تم','لا'];
 const BANKS=['البنك الأهلي السعودي','مصرف الراجحي','بنك الرياض','البنك السعودي الأول (ساب)','البنك السعودي الفرنسي','البنك العربي الوطني','بنك البلاد','مصرف الإنماء','بنك الجزيرة','البنك السعودي للاستثمار','بنك الخليج الدولي'];
-const OTHER='أخرى';
+const OTHER='أخرى',NEW='__new';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const X=()=>window.__sbx;
 const on=st=>st==='محجوز'||st==='مباع';
@@ -21,6 +21,7 @@ function norm(k,v){v=v==null?'':String(v).trim().slice(0,200);return v||null}
 /* لما تتغير خانة: طريقة الدفع لو مش تمويل البنك بيتشال */
 function apply(u,k,v){
   if(k==='bank_sel')k='bank';
+  if(v===NEW)return false;
   if(!KEYS.includes(k))return false;
   u[k]=norm(k,v);
   if(k==='pay_type'&&u.pay_type!=='تمويل')u.bank=null;
@@ -42,20 +43,42 @@ function html(u,o){
   if(fin)h+=`<label class="fld">البنك${ro?rv(v('bank')):`<select data-f="bank_sel"><option value="">—</option>${BANKS.map(x=>`<option${x===bankSel?' selected':''}>${esc(x)}</option>`).join('')}<option${bankSel===OTHER?' selected':''}>${OTHER}</option></select>`}</label>`;
   if(fin&&!ro&&bankSel===OTHER)h+=`<label class="fld">اسم البنك<input data-f="bank" value="${esc(bankIn)}" placeholder="اكتب اسم البنك"></label>`;
   h+=`<label class="fld">دفع العربون${ro?rv(v('deposit')):`<select data-f="deposit">${opt(DEP,v('deposit'),true)}</select>`}</label>`;
-  h+=`<label class="fld">المسوّق${ro?rv(v('marketer')):`<select data-f="marketer">${opt(MK,v('marketer'),true)}</select>`}</label>`;
+  h+=`<label class="fld">المسوّق${ro?rv(v('marketer')):`<select data-f="marketer">${opt(MK,v('marketer'),true)}${OWN?`<option value="${NEW}">+ مسوّق جديد…</option>`:''}</select>`}</label>`;
   if(showWhy)h+=`<label class="fld dwide">سبب التأخير${late(u,o.days)?` <small class="dlate">محجوزة من ${o.days} يوم</small>`:''}${ro?rv(v('delay_reason')):`<input data-f="delay_reason" value="${esc(v('delay_reason'))}" placeholder="ليه الحجز ما اتحولش لبيع لسه؟">`}</label>`;
   h+='</div>';
+  if(!ro&&OWN)h+=`<div class="tools mknew" hidden><input data-mkn placeholder="اسم المسوّق الجديد" aria-label="اسم المسوّق الجديد"><button type="button" class="pri" data-mka>إضافة</button><button type="button" data-mkc>إلغاء</button><span class="small" data-mkm></span></div>`;
   if(!ro&&!MK.length)h+='<p class="note">قائمة المسوّقين فاضية'+(OWN?'، ضيف الأسماء من تعديل القائمة.':'.')+'</p>';
   if(!ro&&OWN)h+=`<details class="mkl"><summary>تعديل قائمة المسوّقين</summary><p class="note">اسم في كل سطر. القائمة بتظهر لكل اللي بيسجّلوا الصفقات.</p><textarea data-ml rows="5">${esc(MK.join('\n'))}</textarea><div class="tools"><button type="button" class="pri" data-mls>حفظ القائمة</button><span class="small" data-mlm></span></div></details>`;
   return h;
 }
+async function saveList(list){list=[...new Set(list.map(x=>String(x).trim()).filter(Boolean))].slice(0,200);
+  await S.db.doc('app_settings/marketers').set({list});setList({list})}
+/* اختيار "مسوّق جديد" من الخانة نفسها: بيضيف الاسم للقائمة ويختاره للوحدة */
+function wireNew(root){
+  if(root.__dealNew)return;root.__dealNew=true;
+  root.addEventListener('change',e=>{const t=e.target;if(t.dataset.f!=='marketer'||t.value!==NEW)return;
+    e.stopPropagation();const box=root.querySelector('.mknew');if(!box)return;
+    t.value=t.dataset.was||'';box.hidden=false;const i=box.querySelector('[data-mkn]');i.value='';i.focus()},true);
+  root.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.f==='marketer'&&t.value!==NEW)t.dataset.was=t.value});
+  root.addEventListener('click',async e=>{const box=e.target.closest('.mknew');if(!box)return;
+    if(e.target.closest('[data-mkc]')){box.hidden=true;return}
+    if(!e.target.closest('[data-mka]'))return;
+    const i=box.querySelector('[data-mkn]'),m=box.querySelector('[data-mkm]'),name=i.value.trim().slice(0,200);
+    if(!name){m.textContent='اكتب الاسم الأول.';i.focus();return}
+    if(!OWN||!S)return;const b=e.target.closest('[data-mka]');b.disabled=true;m.textContent='بيتحفظ…';
+    try{if(!MK.includes(name))await saveList(MK.concat(name))}catch(err){m.textContent='تعذّر الحفظ.';b.disabled=false;return}
+    const sel=root.querySelector('select[data-f="marketer"]');if(!sel)return;
+    if(![...sel.options].some(o=>o.value===name)){const o=document.createElement('option');o.textContent=name;sel.insertBefore(o,sel.querySelector(`option[value="${NEW}"]`))}
+    sel.value=name;box.hidden=true;sel.dispatchEvent(new Event('change',{bubbles:true}))});
+  root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-mkn]')){e.preventDefault();const b=e.target.parentElement.querySelector('[data-mka]');if(b)b.click()}});
+}
 /* زرار حفظ القائمة جوه أي شاشة فيها الخانات */
 function wire(root,refresh){
+  wireNew(root);
   const b=root.querySelector('[data-mls]');if(!b)return;
   b.onclick=async()=>{const m=root.querySelector('[data-mlm]'),t=root.querySelector('[data-ml]');if(!OWN||!S)return;
-    const list=[...new Set(t.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))].slice(0,200);
     b.disabled=true;m.textContent='بيتحفظ…';
-    try{await S.db.doc('app_settings/marketers').set({list});setList({list});m.textContent='اتحفظت.';if(refresh)setTimeout(refresh,300)}
+    try{await saveList(t.value.split(/\r?\n/));m.textContent='اتحفظت.';if(refresh)setTimeout(refresh,300)}
     catch(e){m.textContent='تعذّر الحفظ.';b.disabled=false}};
 }
 
