@@ -548,7 +548,7 @@ function dcell(u){if(!u.a)return'';const d=u.a-u.pr[1];return d>0?`<span class="
 const H=['بيع أدنى 3.6%','بيع متوسط 5%','بيع أعلى 7%'];
 /* تصنيف وحدات يذبل (إشعارات المرحلة التانية): معاينة لصاحب البرنامج بس. بعد النشر للكل: EVP=()=>true */
 const PT=['صامل','فيه تفاوض'];
-const EVP=()=>OWN;
+const EVP=()=>true;
 const ptCell=u=>`<td data-l="التصنيف"><select class="ti${u.pt?' pt'+PT.indexOf(u.pt):''}" aria-label="التصنيف"><option value="">—</option>${PT.map(x=>`<option${x===u.pt?' selected':''}>${x}</option>`).join('')}</select></td>`;
 function renderUnits(){
   $('uh').innerHTML=`<tr><th>الوحدة</th>${edit?'<th>النوع</th>':''}<th>الوصف</th><th class="num">القطعة</th><th class="num">المساحة م²</th>${H.map(h=>`<th class="num">${h}</th>`).join('')}<th>سعر البيع الفعلي</th><th>الصافي عن 5%</th><th>الحالة</th>${EVP()?'<th>التصنيف</th>':''}<th>المشتري</th><th>تاريخ الحجز</th><th>تاريخ البيع</th>${edit?'<th></th>':''}</tr>`;
