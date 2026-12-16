@@ -146,3 +146,12 @@ nav.tabs a.pmh{display:none!important}
 #fe_pv button{font:inherit;padding:4px 12px;border-radius:6px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}
 #fe_pv button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media print{#fe_pv{display:none}}
+/* بيانات الصفقة (المرحلة التانية) */
+.dgrid .dwide{grid-column:1/-1}
+.dlate{color:var(--dn,#c53030);font-weight:700}
+.mkl{margin-top:10px}.mkl summary{cursor:pointer;color:var(--mute);font-size:13px}
+.mkl textarea{width:100%;margin:6px 0}
+#ub td.dealc b{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.modal.dealm[hidden]{display:none!important}
+.dealm .dsm{width:min(100%,480px);height:auto;max-height:90vh;border-inline-start:4px solid var(--gold);border-radius:12px}
+.ralw{max-width:240px;white-space:normal}

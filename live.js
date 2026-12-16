@@ -77,6 +77,12 @@ let ME=null;
 async function setFeat(uid,hidden){await ready;if(!ME||!ME.owner)throw new Error('غير مسموح');
   const {error}=await SB.from('user_features').upsert({user_id:uid,hidden:[...hidden],updated_at:new Date().toISOString()});
   if(error)throw error;await refresh('user_features')}
-window.__sbx={watch,ready,twin,setFeat};
+/* بيانات الصفقة (المرحلة التانية): الخانات الخمسة بس، والصلاحية في قاعدة البيانات زي أي تعديل على الوحدة */
+const DK=['pay_type','bank','deposit','marketer','delay_reason'];
+async function setDeal(t,id,patch){await ready;if(t!=='units'&&t!=='pm_units')throw new Error('غير مسموح');
+  const p={};for(const k of DK)if(k in patch)p[k]=patch[k]==null||patch[k]===''?null:String(patch[k]).slice(0,200);
+  const {error}=await SB.from(t).update(p).eq('id',String(id));if(error)throw error;
+  const L=live[t],r=L&&L.rows.get(String(id));if(r)Object.assign(r,p);kick(t)}
+window.__sbx={watch,ready,twin,setFeat,setDeal};
 window.__save=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
 })();
