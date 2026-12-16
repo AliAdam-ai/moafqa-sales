@@ -873,7 +873,7 @@ async function start(){
     if((t==='log'||t==='users')&&!OWN)t='old';
     {const FE=window.__feat;if(FE&&FE.hid(t))t=FE.first();}
     for(const k in TT)$('v_'+k).hidden=k!==t;
-    for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.t===t);
+    for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.t===t&&!a.dataset.g);
     document.title=TT[t]+' | موافقة العقارية';if(t==='pm')window.PM.show();if(t==='log'){audN=LPG;loadAudit()}if(t==='users')loadUsers();scrollTo(0,0)};
   {const key='moafqa-skin:'+ME.id;let cur;try{cur=localStorage.getItem(key)}catch(e){}cur=applySkin(cur||localStorage.getItem('moafqa-skin')||'auto');
    const pop=$('skp'),btn=$('skb');

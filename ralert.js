@@ -35,7 +35,7 @@ function listPM(){
   const pm={};rows('pm_projects').forEach(p=>pm[p.id]=p);
   return rows('pm_units').filter(u=>u.status==='محجوز').map(u=>{
     const p=pm[u.project_id]||{},d=u.res_date||resFromLog('pm_units',u.id);
-    return {id:u.id,unit:(u.kind||'')+(u.no?' '+u.no:''),proj:p.name||'',buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.price||0}});
+    return {id:u.id,gid:p.group_id||'',unit:(u.kind||'')+(u.no?' '+u.no:''),proj:p.name||'',buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.price||0}});
 }
 function listOld(){
   const ps={};rows('projects').forEach(p=>ps[p.id]=p);
@@ -87,7 +87,8 @@ function go(k,id){
 }
 
 function body(k){
-  const all=V[k].list(),late=[],soon=[],unk=[];let ok=0;
+  const sc=k==='pm'&&window.PM&&window.PM.scope?window.PM.scope():'';
+  const all=V[k].list().filter(r=>!sc||r.gid===sc),late=[],soon=[],unk=[];let ok=0;
   for(const r of all){const c=classify(r);if(c==='late')late.push(r);else if(c==='soon')soon.push(r);else if(c==='unk')unk.push(r);else ok++}
   late.sort((a,b)=>b.days-a.days);soon.sort((a,b)=>b.days-a.days);
   const row=(r,c)=>'<tr class="r'+c+'"><td><button type="button" class="lnk" data-go="'+esc(r.id)+'">'+esc(r.unit)+'</button></td><td>'+esc(r.proj)+'</td><td>'+(esc(r.buyer)||'—')+'</td><td class="num">'+(r.date?L(lbl(r.date)):'غير معروف')+'</td><td class="num">'+(r.days==null?'—':'<b>'+L(r.days)+'</b> يوم')+'</td><td class="num">'+(r.price?L(f(r.price)):'—')+'</td></tr>';
@@ -118,10 +119,13 @@ function mark(k,late,soon){
     if(r){if(el.dataset.ralt!==t){el.dataset.ralt=t;el.setAttribute('title',((el.getAttribute('title')||'').split(' · محجوزة من')[0])+' · '+t)}}
     else if(el.dataset.ralt){el.setAttribute('title',(el.getAttribute('title')||'').split(' · محجوزة من')[0]);delete el.dataset.ralt}
   });
-  const a=document.querySelector('nav.tabs a[data-t="'+k+'"]');if(!a)return;
+  const a=document.querySelector('nav.tabs a[data-t="'+k+'"]:not([data-g])');if(a)badge(a,late.length);
+  if(k==='pm'){const gs=document.querySelectorAll('nav.tabs a[data-g]');if(gs.length){const lt=listPM().filter(r=>classify(r)==='late');for(const g of gs)badge(g,lt.filter(r=>r.gid===g.dataset.g).length)}}
+}
+function badge(a,n){
   let b=a.querySelector('.rbadge');
-  if(late.length){if(!b){b=document.createElement('span');b.className='rbadge';a.appendChild(b)}
-    const t=String(late.length);if(b.textContent!==t)b.textContent=t;const al=late.length+' حجز قديم';if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al)}
+  if(n){if(!b){b=document.createElement('span');b.className='rbadge';a.appendChild(b)}
+    const t=String(n);if(b.textContent!==t)b.textContent=t;const al=n+' حجز قديم';if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al)}
   else if(b)b.remove();
 }
 

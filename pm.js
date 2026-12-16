@@ -45,6 +45,19 @@ const pref=p=>p?(/^\d/.test(p.name)?'مشروع '+p.name:p.name):'';
 const ulabel=u=>u.kind+(u.no?' '+u.no:'');
 const kindsOrder=ks=>[...ks].sort((a,b)=>(KINDS.indexOf(a)+99*(KINDS.indexOf(a)<0))-(KINDS.indexOf(b)+99*(KINDS.indexOf(b)<0)));
 
+/* تابة لكل مجموعة: SC = المجموعة المفتوحة (فاضي = كل المجموعات زي الأول).
+   مجموعة مشاريع يذبل (كل مشاريعها "يذبل N") مالهاش تابة هنا، لأن لها تابتها لوحدها، والربط بين الاتنين زي ما هو. */
+let SC='',TABS=false,pendingU='';
+const TWN=/^يذبل\s*\d+$/;
+const twinG=g=>{const ps=D.projects.filter(p=>p.group_id===g.id);return ps.length>0&&ps.every(p=>TWN.test(String(p.name||'').trim()))};
+const TG=()=>GS().filter(g=>!twinG(g));
+const BG=gid=>TABS&&gid?'#pm-'+encodeURIComponent(gid):'#pm';
+const B=()=>BG(SC);
+const inS=p=>!SC||!!(p&&p.group_id===SC);
+const SGS=()=>SC?GS().filter(g=>g.id===SC):GS();
+const SPS=()=>PS().filter(inS);
+const SUN=()=>{const pm=PMAP();return SC?D.units.filter(u=>inS(pm[u.project_id])):D.units};
+
 /* حالة الوحدة في تاريخ معيّن. التاريخ الفاضي = قبل بداية المتابعة */
 function asOf(u,d){
   if(u.status==='مباع'){
@@ -64,23 +77,37 @@ function stats(units,d){
   o.pr=o.n?(o.sold+o.res*0.5)/o.n:0;return o;
 }
 function alerts(){
-  const out=[],pm=PMAP(),lab=u=>`${ulabel(u)} · ${pname(pm[u.project_id])}`;
-  for(const u of D.units){
+  const out=[],pm=PMAP(),lab=u=>`${ulabel(u)} · ${pname(pm[u.project_id])}`,UU=SUN();
+  for(const u of UU){
     if(u.price&&u.min_price&&u.status!=='متاح'&&+u.price<+u.min_price)out.push({u,t:`${lab(u)}: ${u.status==='مباع'?'مباعة':'محجوزة'} بـ ${f(u.price)} وده أقل من الحد الأدنى ${f(u.min_price)}`});
     if(u.min_price&&u.max_price&&+u.min_price>+u.max_price)out.push({u,t:`${lab(u)}: الحد الأدنى ${f(u.min_price)} أكبر من الحد الأعلى ${f(u.max_price)}`});
   }
-  const by={};for(const u of D.units)if(u.deed)(by[u.deed]=by[u.deed]||[]).push(u);
+  const by={};for(const u of UU)if(u.deed)(by[u.deed]=by[u.deed]||[]).push(u);
   for(const k in by){const a=by[k];if(a.length<2)continue;const pl=new Set(a.map(u=>u.plot));if(pl.size===1&&a[0].plot)continue;
     out.push({u:a[0],t:`رقم الصك ${L(esc(k))} مكرر في: ${a.map(lab).join('، ')}`})}
-  const bp={};for(const u of D.units)if(u.plot)(bp[u.plot]=bp[u.plot]||[]).push(u);
+  const bp={};for(const u of UU)if(u.plot)(bp[u.plot]=bp[u.plot]||[]).push(u);
   const bs={};for(const k in bp){const ps=[...new Set(bp[k].map(u=>u.project_id))];if(ps.length<2)continue;const key=ps.sort().join('|');(bs[key]=bs[key]||{u:bp[k][0],ks:[],ps}).ks.push(k)}
   for(const k in bs){const x=bs[k];out.push({u:x.u,t:`${x.ks.length>1?'أرقام القطع':'رقم القطعة'} ${x.ks.map(v=>L(esc(v))).join(' و ')} ${x.ks.length>1?'مكررة':'مكرر'} في المشاريع: ${x.ps.map(id=>pname(pm[id])).join(' و ')}`})}
   return out;
 }
 
 /* ---------- العرض ---------- */
-function route(){const h=location.hash.replace(/^#/,'').split('/');return{v:h[1]||'sum',id:decodeURIComponent(h[2]||'')}}
+function route(){const h=location.hash.replace(/^#/,'').split('/'),s=h[0]||'';let sc='';if(s.startsWith('pm-'))try{sc=decodeURIComponent(s.slice(3))}catch(e){}return{v:h[1]||'sum',id:decodeURIComponent(h[2]||''),sc}}
 function go(h){if(location.hash!==h)location.hash=h;else show()}
+/* تابات المجموعات في شريط البرنامج فوق، مكان "متابعة المشاريع" */
+function navTabs(){
+  if(!TABS)return;
+  const a=document.querySelector('nav.tabs a[data-t="pm"]:not([data-g])');if(!a)return;
+  const tg=TABS&&loaded?TG():[];
+  a.classList.toggle('pmh',tg.length>0);
+  const key=tg.map(g=>g.id+'\u0001'+g.name).join('\u0002');
+  if(a.dataset.gk!==key){
+    for(const x of document.querySelectorAll('nav.tabs a[data-g]'))x.remove();
+    let at=a;for(const g of tg){const x=document.createElement('a');x.href=BG(g.id);x.dataset.t='pm';x.dataset.g=g.id;x.textContent=g.name;
+      if(window.__feat&&window.__feat.hid('pm'))x.classList.add('fh');at.after(x);at=x}
+    a.dataset.gk=key}
+  const on=!R().hidden;for(const x of document.querySelectorAll('nav.tabs a[data-g]'))x.classList.toggle('on',on&&x.dataset.g===SC);
+}
 function shell(){
   R().innerHTML=`<header class="band top"><div class="wrap">
 <div class="brand"><img src="${C.LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة المشاريع</h1><p class="sub">المشاريع الجاهزة وتحت التنفيذ: المباع والمحجوز والمتاح، على مستوى كل المشاريع وشهريًا.</p></div></div>
@@ -100,9 +127,9 @@ function bar(){const s=$('pm_st');if(!s)return;
   s.textContent=err||(syncing||dirty?'جارٍ الحفظ…':msg||('كل التغييرات محفوظة أونلاين.'+(live?'':' (التحديث اللحظي غير متصل)')));
   $('pm_retry').hidden=!err;}
 function kpis(){
-  const T=stats(D.units);
+  const T=stats(SUN());
   $('pm_k').innerHTML=[
-    ['إجمالي الوحدات',T.n,`${D.projects.length} مشروع`],
+    ['إجمالي الوحدات',T.n,`${SPS().length} مشروع`],
     ['المباع',T.sold,T.soldV?'بقيمة '+f(T.soldV):''],
     ['المحجوز',T.res,T.resV?'بقيمة '+f(T.resV):''],
     ['المتاح',T.av,T.avMin?'بالحد الأدنى '+f(T.avMin):''],
@@ -113,10 +140,19 @@ function show(){
   if(!C||!R()||R().hidden)return;
   if(!R().firstChild)shell();
   const r=route();
-  for(const a of $('pm_nav').querySelectorAll('a'))a.classList.toggle('on',a.getAttribute('href')==='#pm'+(r.v==='sum'?'':'/'+(r.v==='p'?'list':r.v)));
+  if(loaded&&TABS){const tg=TG(),ok=id=>tg.some(g=>g.id===id);let want=r.sc;
+    let v=r.v;if(v==='p'){const p=PMAP()[r.id];if(p&&ok(p.group_id))want=p.group_id;else if(p)v='sum'}
+    if(!ok(want))want=tg.length?tg[0].id:'';
+    if(want!==r.sc||v!==r.v){location.replace(BG(want)+(v==='sum'?'':'/'+v+(r.id?'/'+encodeURIComponent(r.id):'')));return}}
+  SC=TABS&&loaded?r.sc:'';
+  navTabs();
+  {const g=SC&&GM()[SC],h=R().querySelector('.brand h1');if(h)h.textContent=g?g.name:'متابعة المشاريع';if(g)document.title=g.name+' | موافقة العقارية'}
+  {const nv=$('pm_nav').querySelectorAll('a'),hs=[B(),B()+'/month',B()+'/list'];nv.forEach((a,i)=>{if(hs[i]&&a.getAttribute('href')!==hs[i])a.setAttribute('href',hs[i])})}
+  for(const a of $('pm_nav').querySelectorAll('a'))a.classList.toggle('on',a.getAttribute('href')===B()+(r.v==='sum'?'':'/'+(r.v==='p'?'list':r.v)));
   if(!loaded){$('pm_main').innerHTML=`<div class="loading">${loadErr||'جارٍ تحميل البيانات…'}</div>`;$('pm_k').innerHTML='';bar();return}
   $('pm_k').style.display=r.v==='month'?'':'none';kpis();bar();
   if(r.v==='month')vMonth();else if(r.v==='list')vList();else if(r.v==='p')vProject(r.id);else vSum();
+  if(pendingU){const x=pendingU;pendingU='';if(r.v==='p')unitDrawer(x)}
 }
 
 /* --- الملخص (زي الجدول اللي على اليمين في الشيت) --- */
@@ -156,17 +192,17 @@ function ring(s,cls){const r=50,c=2*Math.PI*r,a=s.n?s.sold/s.n*c:0,b=s.n?s.res/s
 const legend=()=>'<div class="lgd"><span><i class="s"></i>مباع</span><span><i class="r"></i>محجوز</span><span><i class="a"></i>متاح</span></div>';
 const SF={stage:'',group:''};
 function vSum(){
-  const T=stats(D.units),pm=PMAP(),gm=GM();
-  const stg=STAGES.map(st=>{const s=stats(D.units.filter(u=>(pm[u.project_id]||{}).stage===st));return s.n?`<div class="stgr"><div class="stgl"><b>${STL[st]}</b><span>${s.n} وحدة · إنجاز ${pct(s.pr)}</span></div>${seg(s)}<div class="small">${s.sold} مباع · ${s.res} محجوز · ${s.av} متاح</div></div>`:''}).join('');
-  const gcards=GS().map(g=>{const us=D.units.filter(u=>(pm[u.project_id]||{}).group_id===g.id);if(!us.length)return'';const s=stats(us);
+  const UU=SUN(),T=stats(UU),pm=PMAP(),gm=GM(),sg=SC&&gm[SC];
+  const stg=STAGES.map(st=>{const s=stats(UU.filter(u=>(pm[u.project_id]||{}).stage===st));return s.n?`<div class="stgr"><div class="stgl"><b>${STL[st]}</b><span>${s.n} وحدة · إنجاز ${pct(s.pr)}</span></div>${seg(s)}<div class="small">${s.sold} مباع · ${s.res} محجوز · ${s.av} متاح</div></div>`:''}).join('');
+  const gcards=SC?'':GS().map(g=>{const us=D.units.filter(u=>(pm[u.project_id]||{}).group_id===g.id);if(!us.length)return'';const s=stats(us);
     const ks=kindsOrder(new Set(us.map(u=>u.kind))).map(k=>{const x=stats(us.filter(u=>u.kind===k));return `<div class="kr"><span>${esc(PL[k]||k)}</span>${seg(x)}<b>${x.sold+x.res}<small>/${x.n}</small></b></div>`}).join('');
     const nps=D.projects.filter(p=>p.group_id===g.id).length;
     return `<div class="gcard"><div class="gch"><div><b>${esc(g.name)}</b><small>${nps} ${nps>2&&nps<11?'مشاريع':'مشروع'}</small></div>${ring(s,'sm')}</div>
 <div class="gnum"><span><b>${s.n}</b>وحدة</span><span><b class="cs">${s.sold}</b>مباع</span><span><b class="cr">${s.res}</b>محجوز</span><span><b>${s.av}</b>متاح</span></div>
 <div class="krs">${ks}</div>${s.avMin?`<p class="gv">قيمة المتاح: <b>${fR(s.avMin,s.avMax)}</b></p>`:'<p class="gv">لا توجد أسعار للمتاح بعد</p>'}</div>`}).join('');
-  const ps=PS().filter(p=>(!SF.stage||p.stage===SF.stage)&&(!SF.group||p.group_id===SF.group));
+  const ps=SPS().filter(p=>(!SF.stage||p.stage===SF.stage)&&(SC||!SF.group||p.group_id===SF.group));
   const chip=(k,v,l)=>`<button type="button" class="chip${SF[k]===v?' on':''}" data-k="${k}" data-v="${esc(v)}">${l}</button>`;
-  const board=ps.map(p=>{const s=stats(US(p.id)),g=gm[p.group_id];return `<a class="brow" href="#pm/p/${encodeURIComponent(p.id)}">
+  const board=ps.map(p=>{const s=stats(US(p.id)),g=gm[p.group_id];return `<a class="brow" href="${B()}/p/${encodeURIComponent(p.id)}">
 <div class="bn"><b>${pname(p)}</b><small>${esc(g?g.name:'')} <span class="badge ${p.stage==='جاهز'?'ok':'uc'}">${esc(p.stage)}</span></small></div>
 <div class="bb">${seg(s)}<small>${s.sold} مباع · ${s.res} محجوز · ${s.av} متاح من ${s.n}</small></div>
 <div class="bp"><b>${pct(s.pr)}</b><small>إنجاز</small></div>
@@ -174,48 +210,49 @@ function vSum(){
   const al=alerts();
   $('pm_main').innerHTML=`<section class="band"><div class="wrap">
 <div class="hero2"><div class="ringw">${ring(T,'lg')}</div><div class="hx">
-<p class="eye">الوضع الحالي لكل المشاريع</p><h2 class="big">اتباع ${T.sold} واتحجز ${T.res} من ${T.n} وحدة</h2>
+<p class="eye">${sg?'الوضع الحالي لمشاريع '+esc(sg.name):'الوضع الحالي لكل المشاريع'}</p><h2 class="big">اتباع ${T.sold} واتحجز ${T.res} من ${T.n} وحدة</h2>
 <p class="lead">المتاح للبيع ${T.av} وحدة، قيمتها ${fR(T.avMin,T.avMax)} حسب الحد الأدنى والأعلى.</p>${legend()}
 <div class="stgs">${stg}</div></div></div>
-<h2>المجموعات</h2><div class="gcards">${gcards}</div>
-<div class="bhead"><h2>المشاريع</h2><div class="chips no-print">${chip('stage','','الكل')}${STAGES.map(st=>chip('stage',st,st)).join('')}<span class="sep"></span>${chip('group','','كل المجموعات')}${GS().map(g=>chip('group',g.id,esc(g.name))).join('')}</div></div>
+${gcards?`<h2>المجموعات</h2><div class="gcards">${gcards}</div>`:''}
+<div class="bhead"><h2>المشاريع</h2><div class="chips no-print">${chip('stage','','الكل')}${STAGES.map(st=>chip('stage',st,st)).join('')}${SC?'':`<span class="sep"></span>${chip('group','','كل المجموعات')}${GS().map(g=>chip('group',g.id,esc(g.name))).join('')}`}</div></div>
 <p class="note">اضغط على أي مشروع لفتح تفاصيله وخريطة وحداته.</p>
 <div class="board2">${board||'<p class="empty">مفيش مشاريع بالفلتر ده.</p>'}</div>
-${al.length?`<h2>تنبيهات على البيانات <span class="cnt">${al.length}</span></h2><p class="note">حاجات محتاجة مراجعة. اضغط على التنبيه لفتح المشروع.</p><div class="panel alerts">${al.map(a=>`<a href="#pm/p/${encodeURIComponent(a.u.project_id)}">${a.t}</a>`).join('')}</div>`:''}
+${al.length?`<h2>تنبيهات على البيانات <span class="cnt">${al.length}</span></h2><p class="note">حاجات محتاجة مراجعة. اضغط على التنبيه لفتح المشروع.</p><div class="panel alerts">${al.map(a=>`<a href="${B()}/p/${encodeURIComponent(a.u.project_id)}">${a.t}</a>`).join('')}</div>`:''}
 </div></section>`;
   for(const b of R().querySelectorAll('.chip'))b.onclick=()=>{SF[b.dataset.k]=b.dataset.v;vSum()};
 }
 function card(p){const s=stats(US(p.id));
-  return `<a class="pcard" href="#pm/p/${encodeURIComponent(p.id)}"><b>${pname(p)}</b><small>${esc(p.descr||[...new Set(US(p.id).map(u=>u.kind))].map(k=>PL[k]||k).join(' و'))}</small>
+  return `<a class="pcard" href="${B()}/p/${encodeURIComponent(p.id)}"><b>${pname(p)}</b><small>${esc(p.descr||[...new Set(US(p.id).map(u=>u.kind))].map(k=>PL[k]||k).join(' و'))}</small>
 <div class="prog"><i style="width:${s.n?s.sold/s.n*100:0}%"></i><i class="r" style="width:${s.n?s.res/s.n*100:0}%"></i></div>
 <span class="small">${s.sold} مباع${s.res?'، '+s.res+' محجوز':''}، ${s.av} متاح من ${s.n} · ${pct(s.pr)}</span></a>`}
 
 /* --- الحركة الشهرية (زي الجدول اللي على الشمال في الشيت) --- */
-function monthsAvail(){const ds=D.units.flatMap(u=>[u.res_date,u.sale_date]).filter(Boolean).sort();
+function monthsAvail(){const ds=SUN().flatMap(u=>[u.res_date,u.sale_date]).filter(Boolean).sort();
   let a=ds.length?ym(ds[0]):ym(today());const b=ym(today());let s=mPrev(mPrev(mPrev(a)));if(s>'2025-01')s='2025-01';const out=[];for(let m=s;m<=mNext(b)&&out.length<120;m=mNext(m))out.push(m);return{out,first:a,last:b}}
 function vMonth(){
   const {out,first,last}=monthsAvail();if(!M.from)M.from=first<last?first:mPrev(last);if(!M.to)M.to=last;if(M.to<M.from)M.to=M.from;
   const months=[];for(let m=M.from;m<=M.to&&months.length<36;m=mNext(m))months.push(m);
   const start=mPrev(M.from),open=mEnd(start);
+  const UU=SUN(),by=SC?'project':M.by;
   const ents=STAGES.map(st=>{let e;
-    if(M.by==='group')e=GS().map(g=>({name:g.name,us:D.units.filter(u=>{const p=PMAP()[u.project_id];return p&&p.group_id===g.id&&p.stage===st})})).filter(x=>x.us.length);
-    else e=PS().filter(p=>p.stage===st).map(p=>({name:p.name,us:US(p.id)})).filter(x=>x.us.length&&(!M.hide||stats(x.us,open).av+stats(x.us,open).res>0||x.us.some(u=>months.some(m=>ym(newRes(u))===m||ym(newSale(u))===m))));
+    if(by==='group')e=GS().map(g=>({name:g.name,us:UU.filter(u=>{const p=PMAP()[u.project_id];return p&&p.group_id===g.id&&p.stage===st})})).filter(x=>x.us.length);
+    else e=SPS().filter(p=>p.stage===st).map(p=>({name:p.name,us:US(p.id)})).filter(x=>x.us.length&&(!M.hide||stats(x.us,open).av+stats(x.us,open).res>0||x.us.some(u=>months.some(m=>ym(newRes(u))===m||ym(newSale(u))===m))));
     return{st,e}}).filter(x=>x.e.length);
   const pm=PMAP(),lab=u=>`${ulabel(u)} ${pref(pm[u.project_id])}`;
   let h1='<tr><th rowspan="2" class="rh">الشهر</th><th rowspan="2" class="rh">البيان</th>',h2='<tr>';
   for(const s of ents){h1+=`<th colspan="${s.e.length+2}" class="stg">${STL[s.st]}</th>`;h2+=s.e.map(e=>`<th class="kh">${esc(e.name)}</th>`).join('')+'<th class="kh tot">الإجمالي</th><th class="kh">التفاصيل</th>'}
   const row=(lbl,cls,fn,det)=>{let r=`<th class="rh ${cls}">${lbl}</th>`;for(const s of ents){let t=0,dl=[];for(const e of s.e){const v=fn(e.us);t+=v.length;if(det)dl.push(...v);r+=`<td class="num ${cls}">${v.length||'<span class="z">·</span>'}</td>`}
-    r+=`<td class="num tot ${cls}">${t}</td><td class="det ${cls}">${det?dl.map(u=>`<a href="#pm/p/${encodeURIComponent(u.project_id)}">${esc(lab(u))}</a>`).join('<br>'):''}</td>`}return r};
+    r+=`<td class="num tot ${cls}">${t}</td><td class="det ${cls}">${det?dl.map(u=>`<a href="${B()}/p/${encodeURIComponent(u.project_id)}">${esc(lab(u))}</a>`).join('<br>'):''}</td>`}return r};
   let body='';
   const blk=(title,rows)=>{body+=`<tr class="mb"><th rowspan="3" class="mh">${title}</th>${rows[0]}</tr><tr>${rows[1]}</tr><tr class="me">${rows[2]}</tr>`};
   blk('رصيد سابق<small>حتى '+L(open)+'</small>',[row('محجوز','r',us=>us.filter(u=>asOf(u,open)==='محجوز')),row('مباع','s',us=>us.filter(u=>asOf(u,open)==='مباع')),row('المتبقي','a',us=>us.filter(u=>asOf(u,open)==='متاح'))]);
   for(const m of months){const e=mEnd(m);
     blk(mName(m),[row('محجوز','r',us=>us.filter(u=>ym(newRes(u))===m),1),row('مباع','s',us=>us.filter(u=>ym(newSale(u))===m),1),row('المتبقي','a',us=>us.filter(u=>asOf(u,e)==='متاح'))])}
-  const mv=[];for(const u of D.units){const r=newRes(u),s=newSale(u);if(r&&r>=M.from+'-01'&&r<=mEnd(M.to))mv.push({d:r,t:'حجز',u});if(s&&s>=M.from+'-01'&&s<=mEnd(M.to))mv.push({d:s,t:'بيع',u})}
+  const mv=[];for(const u of UU){const r=newRes(u),s=newSale(u);if(r&&r>=M.from+'-01'&&r<=mEnd(M.to))mv.push({d:r,t:'حجز',u});if(s&&s>=M.from+'-01'&&s<=mEnd(M.to))mv.push({d:s,t:'بيع',u})}
   mv.sort((a,b)=>a.d.localeCompare(b.d));
-  const MD=months.map(m=>{const e=mEnd(m);return{m,R:D.units.filter(u=>ym(newRes(u))===m),S:D.units.filter(u=>ym(newSale(u))===m),rem:D.units.filter(u=>asOf(u,e)==='متاح').length}});
-  const O=stats(D.units,open);
-  const uchip=(u,c)=>`<a class="uchip" href="#pm/p/${encodeURIComponent(u.project_id)}"><i class="${c}"></i>${esc(lab(u))}${u.price?` <small>${fM(u.price)}</small>`:''}</a>`;
+  const MD=months.map(m=>{const e=mEnd(m);return{m,R:UU.filter(u=>ym(newRes(u))===m),S:UU.filter(u=>ym(newSale(u))===m),rem:UU.filter(u=>asOf(u,e)==='متاح').length}});
+  const O=stats(UU,open);
+  const uchip=(u,c)=>`<a class="uchip" href="${B()}/p/${encodeURIComponent(u.project_id)}"><i class="${c}"></i>${esc(lab(u))}${u.price?` <small>${fM(u.price)}</small>`:''}</a>`;
   const mcards=[...MD].reverse().map(x=>`<div class="mcard"><div class="mch"><b>${mName(x.m)}</b><span>المتاح آخر الشهر <b>${x.rem}</b></span></div>
 <div class="mst"><div><b class="cr">${x.R.length}</b><span>اتحجز</span></div><div><b class="cs">${x.S.length}</b><span>اتباع</span></div></div>
 <div class="uchips">${x.R.map(u=>uchip(u,'r')).join('')}${x.S.map(u=>uchip(u,'s')).join('')||''}${!x.R.length&&!x.S.length?'<span class="small">مفيش حركة في الشهر ده.</span>':''}</div></div>`).join('')
@@ -228,7 +265,7 @@ function vMonth(){
 <div class="panel chartp"><div class="chh"><b>الحجز والبيع شهريًا</b><div class="lgd"><span><i class="r"></i>اتحجز</span><span><i class="s"></i>اتباع</span><span><i class="ln"></i>المتاح آخر الشهر</span></div></div><div class="mchart" id="m_ch"></div></div>
 <h2>شهر بشهر</h2><div class="mcards">${mcards}</div>
 <h2>حركة الفترة بالتفصيل</h2><p class="note">لتعديل أي تاريخ أو سعر افتح المشروع.</p>
-<div class="panel scroll"><table class="mv" data-x="حركة-الفترة"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المشروع</th><th>الوحدة</th><th class="num">السعر</th><th>المشتري</th></tr></thead><tbody>${mv.map(x=>`<tr><td class="num">${L(x.d)}</td><td><span class="tag ${x.t==='بيع'?'s':'r'}">${x.t}</span></td><td><a href="#pm/p/${encodeURIComponent(x.u.project_id)}">${pname(pm[x.u.project_id])}</a></td><td>${esc(ulabel(x.u))}</td><td class="num">${x.u.price?f(x.u.price):'—'}</td><td>${esc(x.u.buyer)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">مفيش حجز أو بيع في الفترة دي.</td></tr>'}</tbody></table></div>
+<div class="panel scroll"><table class="mv" data-x="حركة-الفترة"><thead><tr><th>التاريخ</th><th>الحركة</th><th>المشروع</th><th>الوحدة</th><th class="num">السعر</th><th>المشتري</th></tr></thead><tbody>${mv.map(x=>`<tr><td class="num">${L(x.d)}</td><td><span class="tag ${x.t==='بيع'?'s':'r'}">${x.t}</span></td><td><a href="${B()}/p/${encodeURIComponent(x.u.project_id)}">${pname(pm[x.u.project_id])}</a></td><td>${esc(ulabel(x.u))}</td><td class="num">${x.u.price?f(x.u.price):'—'}</td><td>${esc(x.u.buyer)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">مفيش حجز أو بيع في الفترة دي.</td></tr>'}</tbody></table></div>
 </div></section>`;
   $('m_f').onchange=e=>{M.from=e.target.value;vMonth()};$('m_t').onchange=e=>{M.to=e.target.value;vMonth()};
   chart($('m_ch'),MD);
@@ -254,7 +291,7 @@ function chart(el,MD){
 const UC=[['floor','الدور','t'],['area','المساحة م²','d'],['extra','مساحات إضافية','t'],['parking','الموقف','t'],['direction','الجهة','t'],['deed','رقم الصك','t'],['plot','رقم القطعة','t'],
   ['min_price','الحد الأدنى','n'],['max_price','الحد الأعلى','n']];
 function vProject(id){
-  const p=PMAP()[id];if(!p){$('pm_main').innerHTML='<section class="band"><div class="wrap"><p class="empty">المشروع ده مش موجود. <a href="#pm/list">كل المشاريع</a></p></div></section>';return}
+  const p=PMAP()[id];if(!p){$('pm_main').innerHTML='<section class="band"><div class="wrap"><p class="empty">المشروع ده مش موجود. <a href="${B()}/list">كل المشاريع</a></p></div></section>';return}
   const g=GM()[p.group_id],us=US(p.id),s=stats(us),ed=edit&&!C.RO&&!printing;
   const show=UC.filter(c=>ed||us.some(u=>u[c[0]]!=null&&u[c[0]]!==''));
   const bad=u=>u.price&&u.min_price&&u.status!=='متاح'&&+u.price<+u.min_price;
@@ -284,7 +321,7 @@ ${ed?'<td><button type="button" class="del x ud">حذف</button></td>':''}</tr>`
   const tot=s.soldV+s.resV+s.avMin,totX=s.soldV+s.resV+s.avMax;
   const st=(l,v,c,cls)=>`<div class="pst ${cls||''}"><span>${l}</span><b>${v}</b><small>${c||'&nbsp;'}</small></div>`;
   $('pm_main').innerHTML=`<section class="band"><div class="wrap">
-<p class="no-print crumbs"><a href="#pm">الملخص</a> ‹ <a href="#pm/list">المشاريع</a> ‹ ${pname(p)}</p>
+<p class="no-print crumbs"><a href="${B()}">الملخص</a> ‹ <a href="${B()}/list">المشاريع</a> ‹ ${pname(p)}</p>
 <div class="phero"><div class="ringw">${ring(s,'md')}</div><div class="hx">
 <p class="eye">${esc(g?g.name:'')} <span class="badge ${p.stage==='جاهز'?'ok':'uc'}">${esc(p.stage)}</span></p>
 <h2 class="big">مشروع ${pname(p)}</h2>
@@ -380,7 +417,7 @@ function wireMain(){
 /* --- قائمة المشاريع والمجموعات --- */
 function vList(){
   const ro=C.RO;
-  const html=GS().map(g=>{const ps=PS().filter(p=>p.group_id===g.id);
+  const html=SGS().map(g=>{const ps=PS().filter(p=>p.group_id===g.id);
     return `<div class="pgrp"><div class="ghd"><b class="pgn">${esc(g.name)}</b>${ro?'':`<button type="button" class="x ge" data-g="${esc(g.id)}">تعديل المجموعة</button>`}</div>
 ${STAGES.map(st=>{const x=ps.filter(p=>p.stage===st);return x.length?`<p class="small">${STL[st]}</p><div class="pcards">${x.map(card).join('')}</div>`:''}).join('')||'<p class="small">مفيش مشاريع في المجموعة دي.</p>'}</div>`}).join('');
   $('pm_main').innerHTML=`<section class="band"><div class="wrap"><h2>المشاريع</h2><p class="note">اضغط على المشروع لعرض تفاصيله.</p>
@@ -407,7 +444,7 @@ function projForm(p){
   if(!D.groups.length){groupForm(null);return}
   $('pd_form').innerHTML=`<div class="panel pform"><h3>${p?'تعديل بيانات المشروع':'مشروع جديد'}</h3><div class="fgrid">
 <label class="fld">اسم المشروع<input id="p_n" value="${esc(p?p.name:'')}" placeholder="مثال: يذبل 11"></label>
-<label class="fld">المجموعة<select id="p_g">${GS().map(g=>`<option value="${esc(g.id)}"${p&&p.group_id===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
+<label class="fld">المجموعة<select id="p_g">${GS().map(g=>`<option value="${esc(g.id)}"${(p?p.group_id===g.id:g.id===SC)?' selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
 <label class="fld">المرحلة<select id="p_st">${STAGES.map(s=>`<option${p&&p.stage===s?' selected':''}>${s}</option>`).join('')}</select></label>
 <label class="fld">رقم القطعة<input id="p_pl" value="${esc(p?p.plot:'')}"></label><label class="fld">الموقع<input id="p_lc" value="${esc(p?p.loc:'')}"></label>
 <label class="fld">الوصف<input id="p_ds" value="${esc(p?p.descr:'')}" placeholder="مثال: عمارة 14 شقة"></label>
@@ -421,9 +458,9 @@ function projForm(p){
     const lk=$('p_lk').value.trim();if(lk&&!/^https?:\/\//i.test(lk))return $('p_e').textContent='الرابط لازم يبدأ بـ https://';
     const isNew=!p;if(!p){p={id:nid('p'),group_id:'',name:'',stage:'جاهز',plot:'',loc:'',descr:'',link:'',notes:'',sort:0};D.projects.push(p)}
     Object.assign(p,{name:n,group_id:$('p_g').value,stage:$('p_st').value,plot:$('p_pl').value.trim(),loc:$('p_lc').value.trim(),descr:$('p_ds').value.trim().slice(0,160),link:lk,notes:$('p_nt').value.trim().slice(0,300),sort:num($('p_so').value)||0});
-    touch();msg='تم حفظ المشروع.';if(isNew){edit=true;go('#pm/p/'+encodeURIComponent(p.id))}else show()};
+    touch();msg='تم حفظ المشروع.';if(isNew){edit=true;go(BG(TABS&&!twinG(GM()[p.group_id]||{id:''})?p.group_id:SC)+'/p/'+encodeURIComponent(p.id))}else show()};
   if(p)$('p_d').onclick=e=>{const b=e.target;if(!b.classList.contains('c')){b.classList.add('c');b.textContent='متأكد؟ اضغط تاني للحذف';return}
-    D.units=D.units.filter(u=>u.project_id!==p.id);D.projects=D.projects.filter(x=>x!==p);touch();go('#pm/list')};
+    D.units=D.units.filter(u=>u.project_id!==p.id);D.projects=D.projects.filter(x=>x!==p);touch();go(B()+'/list')};
 }
 const FN={name:'الاسم',group_id:'المجموعة',stage:'المرحلة',plot:'القطعة',loc:'الموقع',descr:'الوصف',link:'الرابط',notes:'ملاحظات',sort:'الترتيب',kind:'النوع',no:'الرقم',floor:'الدور',area:'المساحة',extra:'مساحات إضافية',parking:'الموقف',direction:'الجهة',deed:'رقم الصك',min_price:'الحد الأدنى',max_price:'الحد الأعلى',status:'الحالة',price:'السعر',buyer:'المشتري',res_date:'تاريخ الحجز',sale_date:'تاريخ البيع'};
 async function loadAudit(){
@@ -469,6 +506,7 @@ const busy=()=>{const a=document.activeElement;return a&&R().contains(a)&&a.matc
 async function refresh(){
   if(dirty||syncing||($('pm_drw')&&!$('pm_drw').hidden)){needLoad=true;return}
   needLoad=false;try{await load()}catch(e){return}
+  navTabs();
   if(!busy()&&!(($('pd_form')||{}).innerHTML))show();
 }
 let rt=null;const kick=()=>{clearTimeout(rt);rt=setTimeout(refresh,700)};
@@ -478,7 +516,7 @@ function subscribe(){
   chan.subscribe(s=>{live=s==='SUBSCRIBED';bar()});
 }
 async function init(){
-  try{await load();loaded=true;subscribe()}
+  try{await load();loaded=true;subscribe();navTabs()}
   catch(e){const m=(e&&(e.message||''))+' '+(e&&e.code||'');
     loadErr=/pm_|42P01|PGRST20|schema cache|does not exist/i.test(m)?
       (C.ME.role==='admin'?'قسم "متابعة المشاريع" محتاج تشغيل ملف التحديث (pm_setup.sql) مرة واحدة في Supabase. افتح <a href="https://supabase.com/dashboard/project/xthbcpedtdwuxklrtfrg/sql/new" target="_blank" rel="noopener">محرر SQL</a> والصق الملف واضغط Run، وبعدين اعمل تحديث للصفحة.':'القسم ده لسه بيتجهز. كلّم مدير البرنامج.')
@@ -489,5 +527,10 @@ addEventListener('beforeprint',()=>{if(C&&!R().hidden&&route().v==='p'){printing
 addEventListener('afterprint',()=>{if(printing){printing=false;show()}});
 addEventListener('beforeunload',e=>{if(dirty||syncing){e.preventDefault();e.returnValue=''}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loaded)refresh()});
-window.PM={mount(ctx){C=ctx;init()},show(){if(C)show()},busy:()=>dirty||syncing,sync:()=>sync()};
+function openP(pid,uid){const p=PMAP()[pid];if(!p)return;const tg=TABS?TG():[];const gid=tg.some(g=>g.id===p.group_id)?p.group_id:SC;
+  if(uid){PV='grid';pendingU=uid}go(BG(gid)+'/p/'+encodeURIComponent(pid))}
+window.PM={mount(ctx){C=ctx;TABS=!!ctx.OWN;init()},show(){if(C)show()},busy:()=>dirty||syncing,sync:()=>sync(),
+  scope:()=>SC,tabs:()=>TABS,
+  openProject:pid=>{if(C&&loaded)openP(pid)},
+  openUnit:uid=>{if(!C||!loaded)return;const u=D.units.find(x=>x.id===uid);if(u)openP(u.project_id,uid)}};
 })();

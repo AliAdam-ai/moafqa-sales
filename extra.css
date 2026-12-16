@@ -135,6 +135,7 @@ dialog.msum::backdrop{background:rgba(0,0,0,.4)}
 @media print{@page{size:A4;margin:12mm}.ms-file{background:#fff}.ms-doc{padding:0;max-width:none}.ms-sec{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* إظهار وإخفاء الأجزاء لكل مستخدم */
 nav.tabs a.fh{display:none!important}
+nav.tabs a.pmh{display:none!important}
 #usr td.fe{min-width:220px}
 #usr .fes{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 12px}
 #usr .fes label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:13px;cursor:pointer}
