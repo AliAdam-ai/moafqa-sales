@@ -29,7 +29,7 @@ function calcOld(pid){
   let soldV=0,resV=0,avV=0,soldN=0,resN=0,avN=0;
   for(const u of us){
     const p=pmap[u.project_id]||{},k=u.project_id+'|'+u.kind;cnt[k]=(cnt[k]||0)+1;
-    const pn=p.name||('مشروع '+(p.no??'')),un=(u.kind||'')+' '+cnt[k];
+    const pn=((window.__ynm&&window.__ynm(p))||p.name)||('مشروع '+(p.no??'')),un=(u.kind||'')+' '+cnt[k];
     const st=u.status||'متاح',key=st==='مباع'?'sold':st==='محجوز'?'res':'av';
     const price=key!=='av'&&+u.actual?+u.actual:(+u.p5||0);
     if(key==='sold'){soldN++;soldV+=price}else if(key==='res'){resN++;resV+=price}else{avN++;avV+=price}
@@ -110,7 +110,7 @@ let SC='all';
 const OWN=()=>!!ME;
 const TWN=/^يذبل\s*\d+$/;
 const oldPs=()=>rows('projects').sort((a,b)=>a.no-b.no);
-const pName=p=>p.name||('مشروع '+(p.no??''));
+const pName=p=>((window.__ynm&&window.__ynm(p))||p.name)||('مشروع '+(p.no??''));
 function pmGroups(){
   const ps=rows('pm_projects');
   return rows('pm_groups').sort((a,b)=>(a.sort||0)-(b.sort||0)).map(g=>({g,ps:ps.filter(p=>p.group_id===g.id).sort((a,b)=>(a.sort||0)-(b.sort||0)||String(a.name).localeCompare(String(b.name),'ar',{numeric:true}))}))
@@ -119,7 +119,7 @@ function pmGroups(){
 function scope(){
   if(!OWN()||!SC||SC==='all')return {k:'all'};
   const i=SC.indexOf(':'),t=i<0?SC:SC.slice(0,i),id=i<0?'':SC.slice(i+1);
-  if(t==='o'){if(!id)return {k:'o',label:'مشاريع يذبل'};const p=oldPs().find(x=>String(x.id)===id);return p?{k:'o',pid:p.id,label:'مشاريع يذبل / '+pName(p)}:{k:'all'}}
+  if(t==='o'){if(!id)return {k:'o',label:'مشاريع يذبل'};const p=oldPs().find(x=>String(x.id)===id);return p?{k:'o',pid:p.id,label:/يذبل/.test(pName(p))?pName(p):'مشاريع يذبل / '+pName(p)}:{k:'all'}}
   const G=pmGroups();
   if(t==='g'){const x=G.find(x=>String(x.g.id)===id);return x?{k:'g',gid:x.g.id,label:x.g.name}:{k:'all'}}
   if(t==='p'){for(const x of G){const p=x.ps.find(p=>String(p.id)===id);if(p)return {k:'g',gid:x.g.id,pid:p.id,label:x.ps.length>1?x.g.name+' / '+p.name:p.name}}}

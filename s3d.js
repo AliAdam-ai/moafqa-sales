@@ -59,7 +59,7 @@ function lotsOld(){
   const T={sold:0,res:0,av:0},CO={};rows('unit_costs').forEach(c=>{if(c&&c.id!=null&&isFinite(+c.cost))CO[c.id]=+c.cost});
   const lots=ps.map(p=>{const pu=us.filter(u=>u.project_id===p.id),cnt={};let seq=0;
     const hasShop=pu.some(u=>u.kind==='محل'||u.kind==='مكتب'),o={sold:0,res:0,av:0};
-    const pn=p.name?esc(p.name):'مشروع '+p.no;
+    const pn=((window.__ynm&&window.__ynm(p))||p.name)?esc(((window.__ynm&&window.__ynm(p))||p.name)):'مشروع '+p.no;
     const units=pu.map(u=>{cnt[u.kind]=(cnt[u.kind]||0)+1;const nm=u.kind+' '+cnt[u.kind];
       let fl=null;if(!VK.includes(u.kind)){fl=floorOf(u.descr||'');if(fl==null){if(u.kind==='محل'||u.kind==='مكتب')fl=0;else{fl=(hasShop?1:0)+Math.floor(seq/5);seq++}}}
       const s=u.status||'متاح',c=col(s);o[c]++;T[c]++;

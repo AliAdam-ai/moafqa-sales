@@ -433,7 +433,11 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const st=u=>u.s||'متاح';
 const PS=()=>[...S.projects].sort((a,b)=>a.no-b.no);
 const PM=()=>Object.fromEntries(S.projects.map(p=>[p.id,p]));
-const pn=p=>p?(p.name?esc(p.name):'مشروع '+p.no):'';
+/* معاينة لصاحب البرنامج بس: الأسماء الجديدة لمشاريع يذبل واسم التابة، لحد ما تتنشر للكل */
+const YN={p1:'مشروع يذبل 1',p2:'مشروع يذبل 2 (العادي والدوبلكسات)',p3:'مشروع يذبل 3',p4:'مشروع يذبل 4',p5:'مشروع يذبل 5',p6:'مشروع يذبل 6',p7:'مشروع يذبل 7',p8:'مشروع يذبل 8',p9:'مشروع يذبل 9',p10:'مشروع يذبل 10'};
+window.__ynm=p=>p?(p.name||(OWN&&YN[p.id])||''):'';
+const YT=()=>OWN?'مشاريع يذبل':'متابعة بيع مشاريع يذبل';
+const pn=p=>p?(window.__ynm(p)?esc(window.__ynm(p)):'مشروع '+p.no):'';
 const locs=()=>[...new Set(S.projects.map(p=>p.loc).filter(Boolean))];
 const inView=p=>!fl||p.loc===fl;
 function names(){const c={},m={};for(const p of PS())for(const u of S.units)if(u.p===p.id){const k=p.id+'|'+u.k;c[k]=(c[k]||0)+1;m[u.id]=u.k+' '+c[k]}return m}
@@ -458,8 +462,8 @@ const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
 const hist=[];
-function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">متابعة بيع مشاريع يذبل</a><a href="#pm" data-t="pm">متابعة المشاريع</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
-<div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>متابعة بيع مشاريع يذبل</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
+function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">${YT()}</a><a href="#pm" data-t="pm">متابعة المشاريع</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
+<div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>${YT()}</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
 <p class="find" id="find"></p><p class="hint" id="hint"></p>
 <div class="kpis" id="kpis"></div></div></header>
 <section class="band"><div class="wrap">
@@ -489,7 +493,7 @@ function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a
 </div></section>
 <div class="bar"><span class="st" id="st"></span><button id="undo" type="button">تراجع</button><button id="cp" type="button">نسخ الجدول لـ Excel</button><button id="csv" type="button">تنزيل Excel (CSV)</button><button id="bkd" type="button">نسخة احتياطية</button><button id="sv" class="pri" type="button" hidden>إعادة المحاولة</button></div></div><div id="v_pm" hidden></div><div id="v_log" hidden><section class="band own-only" id="logs"><div class="wrap">
 <h2>سجل التعديلات</h2>
-<p class="note">كل التعديلات على متابعة بيع مشاريع يذبل: مين عدّل إيه وإمتى. (سجل متابعة المشاريع موجود جوه تبويبه.)</p>
+<p class="note">كل التعديلات على ${YT()}: مين عدّل إيه وإمتى. (سجل متابعة المشاريع موجود جوه تبويبه.)</p>
 <div class="lfil"><label>بحث<input id="lq" type="search" placeholder="مشروع، قطعة، سعر…"></label>
 <label>المستخدم<select id="lu_f"><option value="">الكل</option></select></label>
 <label>العملية<select id="la_f"><option value="">الكل</option><option value="INSERT">إضافة</option><option value="UPDATE">تعديل</option><option value="DELETE">حذف</option></select></label>
@@ -679,7 +683,7 @@ $('pf').addEventListener('click',e=>{
 function rows(){
   const h=['الموقع','المشروع','الوحدة','الوصف','القطعة','المساحة م²','بيع أدنى 3.6%','بيع متوسط 5%','بيع أعلى 7%','سعر البيع الفعلي','الصافي عن 5%','النتيجة','الحالة','المشتري','تاريخ الحجز','تاريخ البيع'];
   const nm=names(),out=[h];
-  for(const p of PS())for(const u of S.units)if(u.p===p.id){const d=u.a?u.a-u.pr[1]:'';out.push([p.loc||'',p.name||'مشروع '+p.no,nm[u.id],u.desc,u.plot,u.area,u.pr[0],u.pr[1],u.pr[2],u.a||'',d,d===''?'':d>0?'هامش تفاوضي':d<0?'عجز تفاوضي':'مطابق',st(u),u.b||'',u.r||'',u.d||''])}
+  for(const p of PS())for(const u of S.units)if(u.p===p.id){const d=u.a?u.a-u.pr[1]:'';out.push([p.loc||'',window.__ynm(p)||'مشروع '+p.no,nm[u.id],u.desc,u.plot,u.area,u.pr[0],u.pr[1],u.pr[2],u.a||'',d,d===''?'':d>0?'هامش تفاوضي':d<0?'عجز تفاوضي':'مطابق',st(u),u.b||'',u.r||'',u.d||''])}
   return out;
 }
 $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(rows().map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n'));msg='تم نسخ الجدول، الصقه في Excel.'}catch(e){msg='تعذّر النسخ في هذا العرض.'}updBar()});
@@ -868,7 +872,7 @@ async function start(){
   $('out').onclick=async()=>{if(dirty||syncing)await sync();if(window.PM.busy())await window.PM.sync();await sb.auth.signOut();location.reload()};
   if(ME.role==='admin'){wireAdmin();if(OWN)loadUsers()}
   all();subscribe();
-  const TT={old:'متابعة بيع مشاريع يذبل',pm:'متابعة المشاريع',log:'سجل التعديلات',users:'المستخدمين والصلاحيات',none:'مفيش صفحات ظاهرة'};
+  const TT={old:YT(),pm:'متابعة المشاريع',log:'سجل التعديلات',users:'المستخدمين والصلاحيات',none:'مفيش صفحات ظاهرة'};
   const tab=()=>{const h=location.hash;let t=h.startsWith('#pm')?'pm':h.startsWith('#log')?'log':h.startsWith('#users')?'users':'old';
     if((t==='log'||t==='users')&&!OWN)t='old';
     {const FE=window.__feat;if(FE&&FE.hid(t))t=FE.first();}
