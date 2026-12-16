@@ -13,11 +13,11 @@ async function fetchAll(t){
   const out=[];
   for(let a=0;a<MAXR;a+=PAGE){
     let q=SB.from(t).select('*');
-    q=t==='audit_log'?q.order('at',{ascending:false}):q.order(KEY[t]||'id');
+    q=t==='audit_log'?q.order('at',{ascending:false}):t==='unit_events'?q.order('id',{ascending:false}):q.order(KEY[t]||'id');
     const {data,error}=await q.range(a,a+PAGE-1);
     if(error)throw error;
     out.push(...(data||[]));
-    if(!data||data.length<PAGE)break;
+    if(!data||data.length<PAGE||t==='unit_events')break; /* آخر 1000 حركة كفاية للإشعارات */
   }
   return out;
 }
@@ -43,6 +43,7 @@ function listen(){
   for(const t of RT)chan.on('postgres_changes',{event:'*',schema:'public',table:t},()=>{kick(t);for(const x of FOLLOW)kick(x)});
   chan.on('postgres_changes',{event:'*',schema:'public',table:'app_settings'},()=>kick('app_settings'));
   chan.on('postgres_changes',{event:'*',schema:'public',table:'user_features'},()=>kick('user_features'));
+  chan.on('postgres_changes',{event:'INSERT',schema:'public',table:'unit_events'},()=>kick('unit_events'));
   chan.subscribe();
 }
 async function watch(t){

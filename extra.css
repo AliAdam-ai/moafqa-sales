@@ -159,3 +159,36 @@ nav.tabs a.pmh{display:none!important}
 .ms-bar .ms-scl{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ms-mute)}
 .ms-bar select.ms-sc{min-height:40px;max-width:min(260px,60vw);font:inherit;font-size:15px;padding:0 10px;border:1px solid var(--ms-ink);background:var(--ms-card);color:var(--ms-ink);border-radius:0;width:auto;margin:0;cursor:pointer}
 .ms-bar select.ms-sc:focus-visible{outline:2px solid var(--ms-gold);outline-offset:2px}
+/* إشعارات الحجز والبيع (المرحلة التانية من الإشعارات) */
+.evw{position:relative}
+.evb{display:inline-flex;align-items:center;gap:6px;position:relative}
+.evb .evn{position:absolute;top:-6px;inset-inline-end:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--dn);color:#fff;font:700 12px/20px system-ui,sans-serif;font-style:normal;text-align:center}
+.evb .evn[hidden]{display:none}
+.evp{position:absolute;top:calc(100% + 6px);inset-inline-end:0;z-index:30;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);box-shadow:0 10px 30px rgb(0 0 0/.18);width:min(94vw,420px);max-height:75vh;overflow:auto;padding:12px}
+.evp[hidden]{display:none}
+.evh{display:grid;gap:2px;margin-bottom:6px}.evh small{color:var(--mute);font-size:12px}
+.evp h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}
+.evp ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.evgo{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:start;background:transparent;border:1px solid var(--line);padding:8px 10px;min-height:44px;cursor:pointer;color:var(--ink);font:inherit}
+.evgo:hover{background:var(--hov)}
+.evk{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.k-res .evk{color:var(--gold)}.k-sold .evk{color:var(--up)}.k-back .evk,.k-late .evk{color:var(--dn)}
+.evt{display:grid;gap:2px;min-width:0}.evt b{font-size:14px}.evt small{color:var(--mute);font-size:12px}
+.evwhy{display:block;color:var(--ink);margin-top:2px}
+#ev_t{position:fixed;bottom:74px;inset-inline-start:16px;z-index:40;display:grid;gap:8px;width:min(92vw,360px)}
+.evtoast{display:flex;gap:10px;align-items:flex-start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-inline-start:4px solid var(--gold);box-shadow:0 8px 24px rgb(0 0 0/.2);padding:10px 12px;font-size:14px}
+.evtoast.k-back{border-inline-start-color:var(--dn)}.evtoast.k-sold{border-inline-start-color:var(--up)}
+.evtoast>span:nth-child(2){flex:1;display:grid;gap:2px}.evtoast small{color:var(--mute)}
+.evtoast button{min-height:32px;padding:0 8px}
+.modal.evm{z-index:40}
+.evq{width:min(100%,460px);height:auto;max-height:90vh;border-inline-start:4px solid var(--dn);border-radius:12px}
+.evq textarea{width:100%;font:inherit}
+.evc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.evc button{min-height:36px;font-size:13px}
+#ub select.ti{min-width:110px}
+#ub select.ti.pt0{border-color:var(--gold);color:var(--gold);font-weight:700}
+#ub select.ti.pt1{border-color:var(--up);color:var(--up);font-weight:700}
+#ub tr.evflash td{animation:evfl 2.4s ease-out}
+@keyframes evfl{0%,40%{background:var(--upbg)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){#ub tr.evflash td{animation:none;background:var(--upbg)}}
+@media (max-width:640px){.evb span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@media print{.evw,#ev_t{display:none!important}}

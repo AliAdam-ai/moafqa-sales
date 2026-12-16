@@ -133,10 +133,14 @@ async function freed(e){const t=e.target;if(!t.classList||!t.classList.contains(
   const tr=t.closest('tr[data-id]');if(!tr)return;const x=X();if(!x||!x.setDeal)return;
   try{const r=await rowOf(tr.dataset.id);if(!r||!KEYS.some(k=>r[k]!=null&&r[k]!==''))return;
     const p={};for(const k of KEYS)p[k]=null;await x.setDeal('units',tr.dataset.id,p)}catch(err){}}
+/* نفس اللي فوق بس برقم الوحدة: لما الوحدة ترجع متاحة بعد شباك السبب */
+async function freeId(id){const x=X();if(!x||!x.setDeal)return;
+  try{const r=await rowOf(id);if(!r||!KEYS.some(k=>r[k]!=null&&r[k]!==''))return;
+    const p={};for(const k of KEYS)p[k]=null;await x.setDeal('units',id,p)}catch(err){}}
 function watchUb(){const ub=document.getElementById('ub');if(ub){mo.observe(ub,{childList:true});ub.addEventListener('change',e=>{hint();freed(e)})}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchUb);else watchUb();
 subs.add(()=>{if(cur)render()});
 (async()=>{const x=X();if(!x)return;try{await x.ready;hint()}catch(e){}})();
 
-window.__deal={KEYS,on,html,apply,clear,wire,late,owner:()=>OWN,editor:()=>ED,marketers:()=>MK.slice(),sub:f=>subs.add(f)};
+window.__deal={KEYS,on,html,apply,clear,wire,late,freeId,owner:()=>OWN,editor:()=>ED,marketers:()=>MK.slice(),sub:f=>subs.add(f)};
 })();

@@ -458,7 +458,7 @@ function calc(){
 
 const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
-let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
+let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',ft='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
 const hist=[];
 function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">${YT()}</a><a href="#pm" data-t="pm">متابعة المشاريع</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
 <div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>${YT()}</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
@@ -476,6 +476,7 @@ function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a
 <div class="tools">
 <label>المشروع<select id="fp"></select></label>
 <label>الحالة<select id="fs"><option value="">كل الحالات</option>${STS.map(s=>`<option>${s}</option>`).join('')}</select></label>
+${EVP()?`<label>التصنيف<select id="ft"><option value="">كل التصنيفات</option>${PT.map(x=>`<option>${x}</option>`).join('')}<option value="-">من غير تصنيف</option></select></label>`:''}
 <label>بحث<input id="q" type="search" placeholder="رقم قطعة، وصف، مشترٍ"></label>
 <label class="chk ed-only"><input id="ed" type="checkbox"> تعديل بيانات الوحدات وأسعارها وحذفها</label>
 </div>
@@ -545,21 +546,26 @@ function renderDash(){
 
 function dcell(u){if(!u.a)return'';const d=u.a-u.pr[1];return d>0?`<span class="tag up">هامش ${L('+'+f(d))}</span>`:d<0?`<span class="tag dn">عجز ${L('−'+f(-d))}</span>`:'<span class="tag">مطابق لسعر 5%</span>'}
 const H=['بيع أدنى 3.6%','بيع متوسط 5%','بيع أعلى 7%'];
+/* تصنيف وحدات يذبل (إشعارات المرحلة التانية): معاينة لصاحب البرنامج بس. بعد النشر للكل: EVP=()=>true */
+const PT=['صامل','فيه تفاوض'];
+const EVP=()=>OWN;
+const ptCell=u=>`<td data-l="التصنيف"><select class="ti${u.pt?' pt'+PT.indexOf(u.pt):''}" aria-label="التصنيف"><option value="">—</option>${PT.map(x=>`<option${x===u.pt?' selected':''}>${x}</option>`).join('')}</select></td>`;
 function renderUnits(){
-  $('uh').innerHTML=`<tr><th>الوحدة</th>${edit?'<th>النوع</th>':''}<th>الوصف</th><th class="num">القطعة</th><th class="num">المساحة م²</th>${H.map(h=>`<th class="num">${h}</th>`).join('')}<th>سعر البيع الفعلي</th><th>الصافي عن 5%</th><th>الحالة</th><th>المشتري</th><th>تاريخ الحجز</th><th>تاريخ البيع</th>${edit?'<th></th>':''}</tr>`;
-  const qq=q.trim(),nm=names(),cols=edit?15:13;let out='';
+  $('uh').innerHTML=`<tr><th>الوحدة</th>${edit?'<th>النوع</th>':''}<th>الوصف</th><th class="num">القطعة</th><th class="num">المساحة م²</th>${H.map(h=>`<th class="num">${h}</th>`).join('')}<th>سعر البيع الفعلي</th><th>الصافي عن 5%</th><th>الحالة</th>${EVP()?'<th>التصنيف</th>':''}<th>المشتري</th><th>تاريخ الحجز</th><th>تاريخ البيع</th>${edit?'<th></th>':''}</tr>`;
+  const qq=q.trim(),nm=names(),cols=(edit?15:13)+(EVP()?1:0);let out='';
   for(const p of PS()){
     if(!inView(p)||(fp&&p.id!==fp))continue;
     let rows='';
     for(const u of S.units){
       if(u.p!==p.id)continue;
       if(fs&&st(u)!==fs)continue;
+      if(ft&&EVP()&&(ft==='-'?!!u.pt:u.pt!==ft))continue;
       if(qq&&![nm[u.id],u.desc,u.plot,u.b||'',pn(p)].some(x=>String(x).includes(qq)))continue;
       rows+=`<tr data-id="${u.id}"><td data-l="الوحدة"><b style="white-space:nowrap">${p.name?'':'م'+p.no+' · '}${esc(nm[u.id])}</b></td>`+
       (edit?`<td data-l="النوع"><select class="ki" aria-label="النوع">${KINDS.concat(KINDS.includes(u.k)?[]:[u.k]).map(k=>`<option${k===u.k?' selected':''}>${esc(k)}</option>`).join('')}</select></td><td data-l="الوصف"><input class="ei" data-f="desc" aria-label="الوصف" value="${esc(u.desc)}"></td><td data-l="القطعة"><input class="ni" data-f="plot" aria-label="القطعة" value="${esc(u.plot)}"></td><td data-l="المساحة م²"><input class="ni" data-f="area" inputmode="decimal" aria-label="المساحة" value="${esc(u.area)}"></td>`
       :`<td data-l="الوصف" class="ds">${esc(u.desc)}</td><td data-l="القطعة" class="num">${esc(u.plot)}</td><td data-l="المساحة م²" class="num">${esc(u.area)}</td>`)+
       [0,1,2].map(i=>`<td data-l="${H[i]}" class="num${i===1?' ref':''}">${edit?`<input class="pi" data-i="${i}" inputmode="numeric" aria-label="${H[i]}" value="${f(u.pr[i])}">`:f(u.pr[i])}</td>`).join('')+
-      `<td data-l="سعر البيع الفعلي"><input class="ai" inputmode="numeric" placeholder="—" aria-label="سعر البيع الفعلي" value="${u.a?f(u.a):''}"></td><td data-l="الصافي عن 5%" class="dcell">${dcell(u)}</td><td data-l="الحالة"><select class="si" aria-label="الحالة">${STS.map(s=>`<option${s===st(u)?' selected':''}>${s}</option>`).join('')}</select></td><td data-l="المشتري"><input class="bi" aria-label="المشتري" value="${esc(u.b||'')}"></td><td data-l="تاريخ الحجز"><input class="ri" type="date" aria-label="تاريخ الحجز" value="${esc(u.r||'')}"${st(u)==='متاح'?' disabled':''}></td><td data-l="تاريخ البيع"><input class="di" type="date" aria-label="تاريخ البيع" value="${esc(u.d||'')}"${st(u)!=='مباع'?' disabled':''}></td>`+
+      `<td data-l="سعر البيع الفعلي"><input class="ai" inputmode="numeric" placeholder="—" aria-label="سعر البيع الفعلي" value="${u.a?f(u.a):''}"></td><td data-l="الصافي عن 5%" class="dcell">${dcell(u)}</td><td data-l="الحالة"><select class="si" aria-label="الحالة">${STS.map(s=>`<option${s===st(u)?' selected':''}>${s}</option>`).join('')}</select></td>${EVP()?ptCell(u):''}<td data-l="المشتري"><input class="bi" aria-label="المشتري" value="${esc(u.b||'')}"></td><td data-l="تاريخ الحجز"><input class="ri" type="date" aria-label="تاريخ الحجز" value="${esc(u.r||'')}"${st(u)==='متاح'?' disabled':''}></td><td data-l="تاريخ البيع"><input class="di" type="date" aria-label="تاريخ البيع" value="${esc(u.d||'')}"${st(u)!=='مباع'?' disabled':''}></td>`+
       (edit?`<td><button type="button" class="del x ud">حذف</button></td>`:'')+'</tr>';
     }
     if(rows)out+=`<tr class="grp"><td colspan="${cols}">${pn(p)} <small>${esc(p.desc)}${p.loc?' · '+esc(p.loc):''}</small></td></tr>`+rows;
@@ -591,7 +597,7 @@ function renderForm(){
   $('pf').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
-function setSt(u,v){const o=st(u);if(o===v)return;u.s=v==='متاح'?'':v;
+function setSt(u,v){const o=st(u);if(o===v)return;u.s=v==='متاح'?'':v;u.cr='';
   if(v==='متاح'){u.r='';u.d=''}else if(v==='محجوز'){u.d='';if(!u.r)u.r=today()}else if(v==='مباع'){if(!u.d)u.d=today();if(o==='متاح'&&!u.r)u.r=u.d}}
 function rowSt(tr,u){const s=st(u),q=c=>tr.querySelector(c),r=q('.ri'),d=q('.di');q('.si').value=s;if(r){r.value=u.r||'';r.disabled=RO||s==='متاح'}if(d){d.value=u.d||'';d.disabled=RO||s!=='مباع'}}
 function clean(u){for(const k of['a','s','b','d','r'])if(!u[k]||(k==='s'&&u[k]==='متاح'))u[k]=k==='a'?0:''}
@@ -608,11 +614,24 @@ function updBar(){
 function wire(){
 const UM=id=>S.units.find(u=>u.id===id);
 const tb=$('ub');
-tb.addEventListener('focusin',e=>{if(e.target.matches('input,select'))pre=JSON.stringify(S)});
+tb.addEventListener('focusin',e=>{if(e.target.matches('input,select'))pre=JSON.stringify(S);
+  if(e.target.classList.contains('ai')){const tr=e.target.closest('tr[data-id]'),u=tr&&UM(tr.dataset.id);e.target.dataset.was=u?u.a||0:0}});
+/* الوحدة المحجوزة أو المباعة لما ترجع متاحة: سبب إجباري (ev.js)، والسبب بيتحفظ مع الحالة في نفس الحفظ */
+const needWhy=u=>!RO&&st(u)!=='متاح'&&!!(window.__ev&&window.__ev.need());
+function askFree(id,zeroA){
+  const u0=UM(id);if(!u0)return;const p=PM()[u0.p];
+  window.__ev.ask({what:(p?window.__ynm(p)||'مشروع '+p.no:'')+' · '+(names()[id]||''),from:st(u0)}).then(r=>{
+    const u=UM(id);if(!u)return;
+    if(r==null||st(u)==='متاح'){all();return}
+    snap();setSt(u,'متاح');if(zeroA)u.a=0;u.cr=r;clean(u);touch();all();
+    if(window.__deal&&window.__deal.freeId)window.__deal.freeId(id);
+  });
+}
 tb.addEventListener('input',e=>{
   const t=e.target,tr=t.closest('tr[data-id]');if(!tr)return;const u=UM(tr.dataset.id);if(!u)return;const c=t.classList;
   if(c.contains('ai'))u.a=num(t.value);
-  else if(c.contains('si')){setSt(u,t.value);rowSt(tr,u)}
+  else if(c.contains('si')){if(t.value==='متاح'&&needWhy(u)){t.value=st(u);askFree(u.id,false);return}setSt(u,t.value);rowSt(tr,u)}
+  else if(c.contains('ti')){u.pt=PT.includes(t.value)?t.value:'';t.className='ti'+(u.pt?' pt'+PT.indexOf(u.pt):'')}
   else if(c.contains('bi'))u.b=t.value.slice(0,120);
   else if(c.contains('di')){const o=u.d;u.d=t.value||'';if(u.r&&(u.r===o||(u.d&&u.r>u.d)))u.r=u.d;rowSt(tr,u)}
   else if(c.contains('ri')){u.r=t.value||'';if(u.r&&u.d&&u.r>u.d)u.d=u.r;rowSt(tr,u)}
@@ -625,10 +644,11 @@ tb.addEventListener('input',e=>{
 tb.addEventListener('change',e=>{
   const t=e.target,tr=t.closest('tr[data-id]');if(!tr)return;const u=UM(tr.dataset.id);if(!u)return;
   if(t.classList.contains('ai')){t.value=u.a?f(u.a):'';const o=st(u);
+    if(!u.a&&o!=='متاح'&&needWhy(u)){const was=num(t.dataset.was||'')||0;if(was){u.a=was;clean(u);t.value=f(was);tr.querySelector('.dcell').innerHTML=dcell(u);touch()}askFree(u.id,true);return}
     if(u.a&&o==='متاح')setSt(u,'مباع');else if(!u.a&&o!=='متاح')setSt(u,'متاح');else if(u.a&&o==='مباع'&&!u.d){u.d=today();if(!u.r)u.r=u.d}
     clean(u);rowSt(tr,u);tr.querySelector('.dcell').innerHTML=dcell(u);touch();renderDash()}
   if(t.classList.contains('pi'))t.value=f(u.pr[+t.dataset.i]);
-  mark();updBar();if(fs||t.classList.contains('ki'))renderUnits();
+  mark();updBar();if(fs||t.classList.contains('ki')||(ft&&t.classList.contains('ti')))renderUnits();
 });
 tb.addEventListener('click',e=>{const b=e.target.closest('.ud');if(!b)return;
   if(!b.classList.contains('c')){b.classList.add('c');b.textContent='تأكيد الحذف';setTimeout(()=>{if(b.isConnected){b.classList.remove('c');b.textContent='حذف'}},4000);return}
@@ -637,6 +657,7 @@ $('brd').addEventListener('click',e=>{const tr=e.target.closest('tr[data-p]');if
 $('fl').addEventListener('change',e=>{fl=e.target.value;all()});
 $('fp').addEventListener('change',e=>{fp=e.target.value;renderUnits()});
 $('fs').addEventListener('change',e=>{fs=e.target.value;renderUnits()});
+if($('ft'))$('ft').addEventListener('change',e=>{ft=e.target.value;renderUnits()});
 $('q').addEventListener('input',e=>{q=e.target.value;renderUnits()});
 $('ed').addEventListener('change',e=>{edit=e.target.checked;renderUnits()});
 $('undo').addEventListener('click',()=>{const s=hist.pop();if(!s)return;S=JSON.parse(s);pre=null;touch();all()});
@@ -679,9 +700,9 @@ $('pf').addEventListener('click',e=>{
 });
 
 function rows(){
-  const h=['الموقع','المشروع','الوحدة','الوصف','القطعة','المساحة م²','بيع أدنى 3.6%','بيع متوسط 5%','بيع أعلى 7%','سعر البيع الفعلي','الصافي عن 5%','النتيجة','الحالة','المشتري','تاريخ الحجز','تاريخ البيع'];
+  const h=['الموقع','المشروع','الوحدة','الوصف','القطعة','المساحة م²','بيع أدنى 3.6%','بيع متوسط 5%','بيع أعلى 7%','سعر البيع الفعلي','الصافي عن 5%','النتيجة','الحالة','المشتري','تاريخ الحجز','تاريخ البيع'].concat(EVP()?['التصنيف']:[]);
   const nm=names(),out=[h];
-  for(const p of PS())for(const u of S.units)if(u.p===p.id){const d=u.a?u.a-u.pr[1]:'';out.push([p.loc||'',window.__ynm(p)||'مشروع '+p.no,nm[u.id],u.desc,u.plot,u.area,u.pr[0],u.pr[1],u.pr[2],u.a||'',d,d===''?'':d>0?'هامش تفاوضي':d<0?'عجز تفاوضي':'مطابق',st(u),u.b||'',u.r||'',u.d||''])}
+  for(const p of PS())for(const u of S.units)if(u.p===p.id){const d=u.a?u.a-u.pr[1]:'';out.push([p.loc||'',window.__ynm(p)||'مشروع '+p.no,nm[u.id],u.desc,u.plot,u.area,u.pr[0],u.pr[1],u.pr[2],u.a||'',d,d===''?'':d>0?'هامش تفاوضي':d<0?'عجز تفاوضي':'مطابق',st(u),u.b||'',u.r||'',u.d||''].concat(EVP()?[u.pt||'']:[]))}
   return out;
 }
 $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(rows().map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n'));msg='تم نسخ الجدول، الصقه في Excel.'}catch(e){msg='تعذّر النسخ في هذا العرض.'}updBar()});
@@ -699,9 +720,9 @@ const chk=r=>{if(r.error)throw r.error;return r.data};
 const ar=e=>{const m=(e&&(e.message||e.error_description))||String(e);return /Invalid login/i.test(m)?'اسم المستخدم أو كلمة المرور غير صحيحة.':/fetch|network/i.test(m)?'لا يوجد اتصال بالإنترنت.':/JWT|token/i.test(m)?'انتهت الجلسة، سجّل الدخول من جديد.':m};
 
 const toP=r=>({id:r.id,no:r.no,name:r.name||'',desc:r.descr||'',loc:r.loc||''});
-const toU=r=>({id:r.id,o:+r.sort||0,p:r.project_id,k:r.kind,desc:r.descr||'',area:r.area==null?'':+r.area,plot:r.plot||'',pr:[+r.p36,+r.p5,+r.p7],a:+r.actual||0,s:r.status||'',b:r.buyer||'',d:r.sale_date||'',r:r.res_date||''});
+const toU=r=>({id:r.id,o:+r.sort||0,p:r.project_id,k:r.kind,desc:r.descr||'',area:r.area==null?'':+r.area,plot:r.plot||'',pr:[+r.p36,+r.p5,+r.p7],a:+r.actual||0,s:r.status||'',b:r.buyer||'',d:r.sale_date||'',r:r.res_date||'',pt:r.price_tag||'',cr:r.cancel_reason||''});
 const pRow=p=>({id:p.id,no:p.no,name:p.name||'',descr:p.desc||'',loc:p.loc||''});
-const uRow=u=>({id:u.id,project_id:u.p,sort:u.o||0,kind:u.k||'شقة',descr:u.desc||'',area:u.area===''||u.area==null?null:+u.area,plot:u.plot||'',p36:u.pr[0]||0,p5:u.pr[1],p7:u.pr[2]||0,actual:u.a||0,status:u.s||'',buyer:u.b||'',sale_date:u.d||null,res_date:u.r||null});
+const uRow=u=>({id:u.id,project_id:u.p,sort:u.o||0,kind:u.k||'شقة',descr:u.desc||'',area:u.area===''||u.area==null?null:+u.area,plot:u.plot||'',p36:u.pr[0]||0,p5:u.pr[1],p7:u.pr[2]||0,actual:u.a||0,status:u.s||'',buyer:u.b||'',sale_date:u.d||null,res_date:u.r||null,price_tag:PT.includes(u.pt)?u.pt:null,cancel_reason:u.cr||null});
 let base={p:{},u:{}},timer=null,again=false,needLoad=false,pendRender=false,chan=null;
 
 async function load(){
@@ -900,6 +921,7 @@ if(!CFG.url||!CFG.key||/PUT_/.test(CFG.url+CFG.key))app.innerHTML='<div class="l
 <script src="s3d.js"></script>
 <script src="ralert.js"></script>
 <script src="deal.js"></script>
+<script src="ev.js"></script>
 <script src="msum.js"></script>
 </body>
 </html>

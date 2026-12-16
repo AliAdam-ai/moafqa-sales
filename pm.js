@@ -9,7 +9,7 @@ const STL={'جاهز':'المشروعات الجاهزة','تحت التنفيذ
 const STS=['متاح','محجوز','مباع'];
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const COLS={groups:['id','name','sort'],projects:['id','group_id','name','stage','plot','loc','descr','link','notes','sort'],
-  units:['id','project_id','sort','kind','no','floor','area','extra','parking','direction','deed','plot','min_price','max_price','status','price','buyer','res_date','sale_date','notes','pay_type','bank','deposit','marketer','delay_reason']};
+  units:['id','project_id','sort','kind','no','floor','area','extra','parking','direction','deed','plot','min_price','max_price','status','price','buyer','res_date','sale_date','notes','pay_type','bank','deposit','marketer','delay_reason','cancel_reason']};
 const TBL={groups:'pm_groups',projects:'pm_projects',units:'pm_units'};
 
 const f=n=>Math.round(+n||0).toLocaleString('en-US');
@@ -360,7 +360,7 @@ ${bad?'<p class="err">سعر البيع/الحجز أقل من الحد الأد
 ${fld('floor','الدور','t')}${fld('area','المساحة م²','d')}${fld('extra','مساحات إضافية','t')}${fld('parking','الموقف','t')}${fld('direction','الجهة','t')}${fld('deed','رقم الصك','t')}${fld('plot','رقم القطعة','t')}${fld('min_price','الحد الأدنى','n')}${fld('max_price','الحد الأعلى','n')}${fld('notes','ملاحظات','t')}</div>
 <div class="tools dfoot"><button type="button" class="pri dx">تم</button>${ro?'':'<button type="button" class="del" id="d_del">حذف الوحدة</button>'}<span class="small">${ro?'':'التعديلات بتتحفظ تلقائي.'}</span></div></div>`;
   if(window.__deal)window.__deal.wire(d,()=>unitDrawer(id));
-  for(const b of d.querySelectorAll('.sseg button'))b.onclick=()=>{applyU(u,'status',b.dataset.s);unitDrawer(id)};
+  for(const b of d.querySelectorAll('.sseg button'))b.onclick=()=>{if(needWhy(u,b.dataset.s)){askWhy(u.id,()=>unitDrawer(id));return}applyU(u,'status',b.dataset.s);unitDrawer(id)};
   d.querySelector('.dbox').addEventListener('change',e=>{const t=e.target;if(!t.dataset.f)return;applyU(u,t.dataset.f,t.value);if(t.dataset.f!=='buyer'&&t.dataset.f!=='notes')unitDrawer(id)});
   if($('d_del'))$('d_del').onclick=e=>{const b=e.target;if(!b.classList.contains('c')){b.classList.add('c');b.textContent='متأكد؟ اضغط تاني';return}
     D.units=D.units.filter(x=>x!==u);touch();closeDrawer()};
@@ -398,12 +398,22 @@ function wireAdd(p){
 }
 function onUnit(e){
   const t=e.target,tr=t.closest('tr[data-id]');if(!tr||!t.dataset.f)return;const u=D.units.find(x=>x.id===tr.dataset.id);if(!u)return;
+  if(t.dataset.f==='status'&&needWhy(u,t.value)){t.value=u.status;askWhy(u.id,show);return}
   applyU(u,t.dataset.f,t.value);if(t.dataset.f==='status')show();
+}
+/* الوحدة المحجوزة أو المباعة لما ترجع متاحة: سبب إجباري (ev.js) بيتحفظ مع الحالة في نفس الحفظ */
+function needWhy(u,v){return !C.RO&&v==='متاح'&&u.status!=='متاح'&&!!(window.__ev&&window.__ev.need())}
+function askWhy(id,after){
+  const u0=D.units.find(x=>x.id===id);if(!u0)return;
+  window.__ev.ask({what:((PMAP()[u0.project_id]||{}).name||'')+' · '+ulabel(u0),from:u0.status}).then(r=>{
+    const u=D.units.find(x=>x.id===id);
+    if(r!=null&&u&&u.status!=='متاح'){applyU(u,'status','متاح');u.cancel_reason=r;touch()}
+    after()});
 }
 function applyU(u,k,v){
   if(C.RO)return;
   if(window.__deal&&(k==='bank_sel'||window.__deal.KEYS.includes(k))){window.__deal.apply(u,k,v);touch();return}
-  if(k==='status'){const o=u.status;if(o===v)return;u.status=v;
+  if(k==='status'){const o=u.status;if(o===v)return;u.status=v;u.cancel_reason=null;
     if(v==='متاح'){u.res_date=null;u.sale_date=null;if(window.__deal)window.__deal.clear(u)}
     else if(v==='محجوز'){u.sale_date=null;if(!u.res_date)u.res_date=today()}
     else if(v==='مباع'){if(!u.sale_date)u.sale_date=today();if(o==='متاح'&&!u.res_date)u.res_date=u.sale_date}
