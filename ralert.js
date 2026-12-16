@@ -46,7 +46,7 @@ function listOld(){
   for(const u of us){const k=u.project_id+'|'+u.kind;cnt[k]=(cnt[k]||0)+1;
     if(u.status!=='محجوز')continue;
     const p=ps[u.project_id]||{},d=(u.res_date?String(u.res_date).slice(0,10):null)||pmResDate(u)||resFromLog('units',u.id);
-    out.push({id:u.id,unit:(u.kind||'')+' '+cnt[k],proj:p.name||('مشروع '+(p.no??'')),buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.actual||+u.p5||0,why:u.delay_reason||''})}
+    out.push({id:u.id,unit:(u.kind||'')+' '+cnt[k],proj:((window.__ynm&&window.__ynm(p))||p.name)||('مشروع '+(p.no??'')),buyer:u.buyer||'',date:d,days:daysSince(d),price:+u.actual||+u.p5||0,why:u.delay_reason||''})}
   return out;
 }
 const V={old:{list:listOld,t:['projects','units','audit_log','pm_projects','pm_units'],sec:null},pm:{list:listPM,t:['pm_projects','pm_units','audit_log'],sec:null}};
