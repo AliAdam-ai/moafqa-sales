@@ -101,8 +101,8 @@ const allowed=k=>V[k].modes.filter(m=>m!=='net'||!fh('net'));
 function ctl(k){const v=V[k],box=v.sec&&v.sec.querySelector('.s3m');if(!box)return;const ms=allowed(k);if(!ms.includes(v.mode))v.mode='st';
   const h='<span class="s3ml" id="s3ml_'+k+'">لون الوحدات حسب</span>'+ms.map(m=>'<button type="button" data-m="'+m+'" aria-pressed="'+(m===v.mode)+'">'+MODES[m]+'</button>').join('');
   if(box.innerHTML!==h)box.innerHTML=h}
-/* الضغط على وحدة أو اسم مشروع في الـ 3D بيفتح تفاصيلها (تجربة لصاحب البرنامج الأول) */
-const canPick=()=>!!(ME&&ME.owner);
+/* الضغط على وحدة أو اسم مشروع في الـ 3D بيفتح تفاصيلها */
+const canPick=()=>!!ME;
 function flash(el){if(!el)return;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
   el.classList.remove('ralfl');void el.offsetWidth;el.classList.add('ralfl')}
 function onPick(k,key,u){
