@@ -369,6 +369,7 @@ ${fld('floor','الدور','t')}${fld('area','المساحة م²','d')}${fld('e
 /* بيانات الصفقة (المرحلة التانية): للوحدة المحجوزة أو المباعة. المشاهد بيشوفها من غير تعديل */
 function dealHtml(u,ro){
   const DL=window.__deal;if(!TABS||!DL||!DL.on(u.status))return '';
+  if(ro&&C&&C.ME&&C.ME.see_deal===false)return '';
   let days=null;const t=u.res_date?Date.parse(String(u.res_date).slice(0,10)+'T00:00:00Z'):NaN;
   if(isFinite(t))days=Math.floor((Date.parse(today()+'T00:00:00Z')-t)/864e5);
   else{const r=window.__ral&&window.__ral.listPM?window.__ral.listPM().find(x=>x.id===u.id):null;if(r)days=r.days}

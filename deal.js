@@ -10,10 +10,12 @@ const OTHER='أخرى',NEW='__new';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const X=()=>window.__sbx;
 const on=st=>st==='محجوز'||st==='مباع';
-let OWN=false,ED=false,MK=[],S=null;
+let OWN=false,ED=false,SEE=false,MK=[],S=null;
 const subs=new Set();
 function setList(v){const l=v&&Array.isArray(v.list)?v.list.map(x=>String(x).trim()).filter(Boolean):[];MK=[...new Set(l)].slice(0,200);for(const f of[...subs])try{f()}catch(e){}}
 (async()=>{const x=X();if(!x)return;try{S=await x.ready;OWN=!!(S.me&&S.me.owner);ED=!!(S.me&&S.me.role&&S.me.role!=='viewer');
+  /* المشاهد بيشوف بيانات الصفقة للعرض بس، إلا لو صاحب البرنامج قفلها له من صفحة المستخدمين */
+  SEE=ED||!(S.me&&S.me.see_deal===false);
   const st=await x.watch('app_settings');const rd=()=>setList(st.rows.get('marketers'));st.subs.add(rd);rd()}catch(e){}})();
 
 /* القيمة اللي بتتحفظ: نص قصير أو فاضي (null) */
@@ -87,7 +89,7 @@ let cur=null;
 function close(){const d=document.getElementById('deal_m');if(d){d.hidden=true;d.innerHTML=''}cur=null}
 async function rowOf(id){const x=X();const L=await x.watch('units');return L.rows.get(String(id))}
 async function openOld(id,tr){
-  const x=X();if(!x||!ED)return;
+  const x=X();if(!x||!S||!SEE)return;
   const st=(tr&&tr.querySelector('.si')&&tr.querySelector('.si').value)||'';
   const r=await rowOf(id);if(!r)return;
   const u=Object.assign({},r,{status:st||r.status||''});
@@ -106,7 +108,8 @@ async function openOld(id,tr){
 function render(){
   const d=document.getElementById('deal_m');if(!d||!cur)return;const {u,days,name,grp}=cur;
   d.innerHTML=`<div class="dbox dsm" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="dh"><div><small>${esc(grp)}</small><h3>${esc(name)} <span class="tag">${esc(u.status)}</span></h3></div><button type="button" class="dx x" aria-label="إغلاق">✕</button></div>
-${html(u,{days})}<div class="tools dfoot"><button type="button" class="pri dx">تم</button><span class="small" data-dm>التعديلات بتتحفظ تلقائي.</span></div></div>`;
+${html(u,{days,ro:!ED})}<div class="tools dfoot"><button type="button" class="pri dx">تم</button><span class="small" data-dm>${ED?'التعديلات بتتحفظ تلقائي.':'للعرض بس.'}</span></div></div>`;
+  if(!ED)return;
   wire(d,render);
   d.querySelector('.dbox').addEventListener('change',async e=>{const t=e.target;if(!t.dataset.f||!cur)return;
     const c=cur,before=JSON.stringify(KEYS.map(k=>c.u[k]??null));if(!apply(c.u,t.dataset.f,t.value))return;
@@ -118,13 +121,13 @@ ${html(u,{days})}<div class="tools dfoot"><button type="button" class="pri dx">�
     if(cur===c&&(t.dataset.f==='pay_type'||t.dataset.f==='bank_sel'))render();
   });
 }
-/* اسم الوحدة في جدول يذبل بيبقى زرار للي يقدر يعدّل لو الوحدة محجوزة أو مباعة. إضافة مسوّق وتعديل القائمة لصاحب البرنامج بس */
+/* اسم الوحدة في جدول يذبل بيبقى زرار لو الوحدة محجوزة أو مباعة: المدير والمحرر بيعدّلوا، والمشاهد بيشوف البيانات بس. إضافة مسوّق وتعديل القائمة لصاحب البرنامج بس */
 document.addEventListener('click',e=>{
-  if(!ED)return;const td=e.target.closest('#ub tr[data-id] > td:first-child');if(!td)return;
+  if(!S||!SEE)return;const td=e.target.closest('#ub tr[data-id] > td:first-child');if(!td)return;
   const tr=td.parentElement,si=tr.querySelector('.si');if(!si||!on(si.value))return;
   openOld(tr.dataset.id,tr);
 });
-function hint(){if(!ED)return;const ub=document.getElementById('ub');if(!ub)return;
+function hint(){if(!S||!SEE)return;const ub=document.getElementById('ub');if(!ub)return;
   for(const tr of ub.querySelectorAll('tr[data-id]')){const si=tr.querySelector('.si'),td=tr.firstElementChild;if(!td)continue;
     const w=!!(si&&on(si.value));if(td.classList.contains('dealc')!==w)td.classList.toggle('dealc',w)}}
 const mo=new MutationObserver(()=>hint());
@@ -142,5 +145,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 subs.add(()=>{if(cur)render()});
 (async()=>{const x=X();if(!x)return;try{await x.ready;hint()}catch(e){}})();
 
-window.__deal={KEYS,on,html,apply,clear,wire,late,freeId,owner:()=>OWN,editor:()=>ED,marketers:()=>MK.slice(),sub:f=>subs.add(f)};
+window.__deal={KEYS,on,html,apply,clear,wire,late,freeId,owner:()=>OWN,editor:()=>ED,see:()=>SEE,marketers:()=>MK.slice(),sub:f=>subs.add(f)};
 })();
