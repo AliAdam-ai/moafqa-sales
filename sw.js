@@ -2,11 +2,11 @@
 // بيخزّن واجهة البرنامج بس (الصفحة والسكربتات والأيقونات) عشان يفتح بسرعة ويشتغل كتطبيق.
 // البيانات نفسها مش بتتخزن هنا: أي طلب لقاعدة البيانات (Supabase) بيروح للنت مباشرة.
 // زوّد الرقم ده مع أي تحديث مهم عشان المستخدمين يشوفوا شريط "في تحديث جديد"
-const VERSION = 'v21';
+const VERSION = 'v22';
 const SHELL = 'moafqa-shell-' + VERSION;
 const LIBS = 'moafqa-libs-' + VERSION;
 const CORE = ['./', 'index.html', 'config.js', 'pm.js', 'pwa.js', 'logo.png', 'manifest.webmanifest',
-  'live.js', 'extra.css', 'scene.js', 'feat.js', 's3d.js', 'ralert.js', 'deal.js', 'ev.js', 'msum.js',
+  'live.js', 'extra.css', 'scene.js', 'feat.js', 's3d.js', 'ralert.js', 'deal.js', 'ev.js', 'msum.js', 'mc.js', 'pv.js', 'pv.css', 'calc.enc',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 const LIB_HOSTS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

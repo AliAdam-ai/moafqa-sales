@@ -107,7 +107,7 @@ async function openOld(id,tr){
 }
 function render(){
   const d=document.getElementById('deal_m');if(!d||!cur)return;const {u,days,name,grp}=cur;
-  d.innerHTML=`<div class="dbox dsm" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="dh"><div><small>${esc(grp)}</small><h3>${esc(name)} <span class="tag">${esc(u.status)}</span></h3></div><button type="button" class="dx x" aria-label="إغلاق">✕</button></div>
+  d.innerHTML=`<div class="dbox dsm" data-id="${esc(cur.id)}" role="dialog" aria-modal="true" aria-label="${esc(name)}"><div class="dh"><div><small>${esc(grp)}</small><h3>${esc(name)} <span class="tag">${esc(u.status)}</span></h3></div><button type="button" class="dx x" aria-label="إغلاق">✕</button></div>
 ${html(u,{days,ro:!ED})}<div class="tools dfoot"><button type="button" class="pri dx">تم</button><span class="small" data-dm>${ED?'التعديلات بتتحفظ تلقائي.':'للعرض بس.'}</span></div></div>`;
   if(!ED)return;
   wire(d,render);
