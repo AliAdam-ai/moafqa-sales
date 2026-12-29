@@ -132,7 +132,7 @@ where val ~ '^-?[0-9]+(\.[0-9]+)?$';
 revoke all on public.mortgage_rate_dates from anon;
 grant select on public.mortgage_rate_dates to authenticated;
 
--- 4) الحاسبة نفسها متخزنة هنا (مش في الكود العام على GitHub)، وبتتقرا بس لو معاك صلاحية الحاسبة
+-- 4) مفتاح فك تشفير الحاسبة (calc.enc اللي على GitHub العام متشفر) متخزن هنا، وبيتقري بس لو معاك صلاحية الحاسبة
 create table if not exists public.app_assets (
   key text primary key, body text not null, sha256 text, updated_at timestamptz not null default now());
 alter table public.app_assets enable row level security;
