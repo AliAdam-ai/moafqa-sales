@@ -295,7 +295,7 @@ function formDlg(uid){const u=units().find(x=>x.id===uid);if(!u)return;
 /* ---------- الشكل ---------- */
 function modal(inner){const d=document.createElement('dialog');d.className='pv-dlg'+(RO()?' pv-ro':'');d.innerHTML='<div class="pv-in">'+inner+'</div>';document.body.appendChild(d);
   d.addEventListener('close',()=>d.remove());d.addEventListener('click',e=>{if(e.target===d)d.close()});try{d.showModal()}catch(e){d.setAttribute('open','')}return d}
-const VIEWS=[['pay','التحصيل',vPay],['fin','التمويل البنكي',vFin],['form','إقرار السعي',vForm],['comm','العمولات',vComm],['price','أسعار ناقصة',vPrice],['cancel','الإلغاءات',vCancel],['rep','تقرير الإدارة',vRep]];
+const VIEWS=[['pay','التحصيل',vPay],['fin','مراحل التمويل البنكي',vFin],['form','إقرار السعي',vForm],['comm','العمولات',vComm],['price','أسعار ناقصة',vPrice],['cancel','الإلغاءات',vCancel],['rep','تقرير الإدارة',vRep]];
 const visible=()=>root&&!root.closest('[hidden]');
 const HOW={pay:'اضغط «+ عربون» قدام الوحدة المحجوزة واكتب العربون، والمتبقي من السعي بيتحسب لوحده. لو فيه خصم اكتبه، ولما العميل يدفع الباقي اضغط «العميل دفع الباقي» واحفظ.',
  fin:'لكل عميل تمويل بنكي، اختار مرحلته من القائمة اللي قدامه (رفع الطلب، التقييم، الموافقة، توقيع العقود، الإفراغ) وبتتحفظ على طول.',
