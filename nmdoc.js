@@ -185,7 +185,7 @@ const CSS=`.nmd{position:relative;width:794px;min-height:1122px;box-sizing:borde
 .nmd-tb{width:100%;border-collapse:separate;border-spacing:0;border:1.4px solid #d8dbdf;border-radius:8px;overflow:hidden;font-size:13px}
 .nmd-tb th{background:#1f2328;color:#fff;font-weight:700;padding:6px 12px;text-align:right;font-size:12.5px}
 .nmd-tb td{padding:4px 12px;border-top:1px solid #e3e5e8}.nmd-tb tbody tr:nth-child(even) td{background:#fafaf8}
-.nmd-tb .num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nmd-tb .num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}.nmd-tb th.num{direction:rtl}
 .nmd-tb tfoot td{background:#f6f4ef;border-top:2px solid #c7a869;font-weight:700;padding:7px 12px}
 .nmd-g{list-style:none;margin:0;padding:0}.nmd-g li{display:flex;gap:10px;align-items:flex-start;margin:0 0 5px;font-size:13.5px;line-height:1.65}
 .nmd-g .k{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid #ad823a;color:#ad823a;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
@@ -204,6 +204,7 @@ const CSS=`.nmd{position:relative;width:794px;min-height:1122px;box-sizing:borde
 .nmd.k1 .nmd-s{margin:6px 0 5px}.nmd.k1 .nmd-c{height:47px;padding-top:3px}.nmd.k1 .nmd-tb td{padding:2px 12px}.nmd.k1 .nmd-note{padding:5px 14px;margin-top:6px}.nmd.k1 .nmd-ap td{height:54px}.nmd.k1 .nmd-h .lg{height:54px}
 .nmd.k2{font-size:12.5px}.nmd.k2 .nmd-tb{font-size:12px}.nmd.k2 .nmd-c .v{font-size:14px}.nmd.k2 .nmd-note,.nmd.k2 .nmd-g li{font-size:12.5px;line-height:1.55}.nmd.k2 .nmd-t{font-size:22px}
 .nmd-f span{white-space:nowrap}
+.nmd-note+.nmd-gt,.nmd-note+.nmd-tb,.nmd-note+.nmd-acc{margin-top:4px}.nmd-note+.nmd-gt{margin-top:2px}
 .nmd-g li>span:last-child{flex:1;min-width:0}
 .nmd tr,.nmd-g li,.nmd-c,.nmd-ap,.nmd-acc,.nmd-note{break-inside:avoid;page-break-inside:avoid}.nmd-s{break-after:avoid;page-break-after:avoid}
 @media print{.nmd{min-height:296mm;width:210mm}}

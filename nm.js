@@ -35,26 +35,54 @@ function fitPaper(){$$('.nm-paper').forEach(p=>{const doc=p.firstElementChild;if
 
 /* ---------- الإخراج: طباعة الصفحة نفسها PDF (نص حقيقي وخط البرنامج، زي نماذجك الأصلية) ---------- */
 const FONT_HREF='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
-const PREVIEW=()=>!!window.__preview; /* المعاينة جوه Claude ما بتسمحش بالطباعة، فبتنزّل ملف للطباعة */
+const PREVIEW=()=>!!window.__preview; /* المعاينة جوه Claude ما بتسمحش بالطباعة، فزرار الطباعة بيختفي هناك */
 const pageDoc=(html,title,auto)=>'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title||'نموذج')+'</title>'
   +'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="'+FONT_HREF+'">'
-  +'<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}@media screen{body{background:#e9eaec;padding:16px 0}.nmd{margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.15)}}'+N().CSS+'</style></head><body>'+html
+  +'<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}@media screen{body{background:#e9eaec;padding:16px 0}.nmd{margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.15)}}@media print{.nmd{margin:0 auto}}'+N().CSS+'</style></head><body>'+html
   +(auto?'<script>addEventListener("load",function(){var go=function(){setTimeout(function(){try{print()}catch(e){}},350)};(document.fonts&&document.fonts.ready?document.fonts.ready.then(go):go())})<\/script>':'')+'</body></html>';
 const dataUrl=async u=>{try{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(u);f.readAsDataURL(b)})}catch(e){return u}};
 let IMG=null;async function imgs(){if(!IMG)IMG={logo:await dataUrl('logo.png'),mark:await dataUrl('nm-mark.png')};return IMG}
 function printHtml(html,title){return new Promise(ok=>{const fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:0;height:0;border:0;left:0;bottom:0';fr.setAttribute('aria-hidden','true');
-  const t0=document.title;fr.onload=async()=>{try{const d=fr.contentDocument;try{await d.fonts.ready}catch(e){}for(const im of d.images)try{await im.decode()}catch(e){}
+  const t0=document.title;fr.onload=async()=>{try{const d=fr.contentDocument;try{await d.fonts.ready}catch(e){}await Promise.all([...d.images].map(imgReady))
+      const el=d.querySelector('.nmd');if(el)fit(el,true);
       document.title=title||t0;fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}finally{setTimeout(()=>{document.title=t0},1500);setTimeout(()=>fr.remove(),60000);ok()}};
   fr.srcdoc=pageDoc(html.replace(/src="(logo\.png|nm-mark\.png)"/g,(m,f)=>'src="'+new URL(f,document.baseURI).href+'"'),title,false);document.body.appendChild(fr)})}
 let DL=null;const dl=async()=>{if(DL)return DL;try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}return DL};
 async function save(name,blob){const d=await dl();if(d)return d.save({filename:name,data:blob});if(window.__save)return window.__save(name,blob);throw new Error('no download')}
-/* ملف HTML مستقل (اللوجو جواه) بيفتح الطباعة لوحده: بينفع على أي جهاز، والآيفون من «مشاركة ← طباعة» */
-async function saveHtml(html,name){const I=await imgs();const h=html.replace(/src="logo\.png"/g,'src="'+I.logo+'"').replace(/src="nm-mark\.png"/g,'src="'+I.mark+'"');
-  await save(name+'.html',new Blob([pageDoc(h,name,true)],{type:'text/html;charset=utf-8'}))}
-/* الطريقة الأساسية: الطباعة (حفظ كـ PDF)، وفي المعاينة ملف للطباعة */
-async function output(html,name,msg){
-  if(PREVIEW()){await saveHtml(html,name);if(msg)msg.textContent+=' اتنزل ملف النموذج: افتحه في المتصفح وهيفتح الطباعة لوحده، واختار «حفظ كـ PDF».';return}
-  await printHtml(html,name);if(msg)msg.textContent+=' اختار «حفظ كـ PDF» في شباك الطباعة.'}
+const imgReady=im=>im.complete&&im.naturalWidth?Promise.resolve():Promise.race([(im.decode?im.decode():new Promise(()=>{})).catch(()=>{}),new Promise(r=>{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})}),new Promise(r=>setTimeout(r,4000))]);
+/* ---------- ملف PDF حقيقي: بنرسم النموذج صفحة A4 واحدة وبننزّله ---------- */
+const LIBS={pdf:['https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3',()=>window.jspdf],
+  h2c:['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H',()=>window.html2canvas]};
+const LOADED={};
+function lib(k){if(LIBS[k][2]())return Promise.resolve();return LOADED[k]||(LOADED[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIBS[k][0];s.integrity=LIBS[k][1];s.crossOrigin='anonymous';
+  s.onload=ok;s.onerror=()=>{delete LOADED[k];s.remove();no(new Error('lib '+k))};document.head.appendChild(s)}))}
+/* صفحة واحدة: لو المحتوى أطول من A4 بنضغط المسافات، وبعدين الخط شوية، وآخر حل بنصغّر الصفحة كلها. التذييل دايما تحت */
+const PH=1122;
+function fit(el,useZoom){el.classList.remove('k1','k2');el.style.zoom='';el.style.minHeight='0';
+  const h=()=>Math.ceil(el.getBoundingClientRect().height/(parseFloat(el.style.zoom)||1));
+  let z=1;if(h()>PH){el.classList.add('k1');if(h()>PH){el.classList.add('k2');if(h()>PH)z=PH/h()}}
+  const nat=h();el.style.minHeight='';
+  if(useZoom&&z<1){el.style.zoom=String(z);el.style.minHeight=Math.floor(PH/z)+'px';el.style.height=Math.floor(PH/z)+'px'}
+  return {z,h:Math.max(PH,nat)}}
+async function pdfBlob(html,title){
+  await lib('pdf');
+  const host=document.createElement('div'),id='nm-pdf-'+Date.now();host.id=id;host.setAttribute('aria-hidden','true');host.dir='rtl';
+  host.style.cssText='position:fixed;left:-12000px;top:0;width:794px;pointer-events:none;background:#fff';
+  host.innerHTML='<style>'+N().CSS+'</style>'+html;document.body.appendChild(host);
+  try{const el=host.querySelector('.nmd');
+    try{await document.fonts.ready}catch(e){}await Promise.all([...host.querySelectorAll('img')].map(imgReady))
+    const {h}=fit(el,false);el.style.minHeight=h+'px';
+    /* الرسم بخطوط الصفحة نفسها (اللي ظاهرة على الشاشة)، فالنموذج بيطلع زي ما شايفه بالظبط */
+    await lib('h2c');const cv=await window.html2canvas(el,{scale:2.2,width:794,height:h,backgroundColor:'#ffffff',logging:false,useCORS:true,windowWidth:Math.max(1024,window.innerWidth||0),
+      onclone:d=>{const c=d.getElementById(id);if(c)c.style.left='0'}});
+    const {jsPDF}=window.jspdf,P=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true});
+    let w=210,hh=210*h/794,x=0;if(hh>297){w=297*794/h;hh=297;x=(210-w)/2}
+    P.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',x,0,w,hh);P.setProperties({title:title||'نموذج',creator:'موافقة العقارية'});
+    return P.output('blob')}
+  finally{host.remove()}}
+async function savePdf(html,name){await save(name+'.pdf',await pdfBlob(html,name))}
+/* الإصدار والتنزيل: ملف PDF على طول (في البرنامج وفي المعاينة) */
+async function output(html,name,msg){await savePdf(html,name);if(msg)msg.textContent+=' اتنزل ملف PDF.'}
 const fname=(k,d,no)=>[N().KINDS[k].file,N().summary(k,d).name,no].filter(has).join(' - ').replace(/[\\/:*?"<>|]+/g,'-');
 
 /* ---------- الواجهة ---------- */
@@ -110,7 +138,7 @@ function vNew(){
     +fld('hint','ملاحظات تحب تضيفها للطلب (اختياري)',{wide:1})+'<div class="nm-row"><button type="button" data-a="copy">انسخ طلب الصياغة</button><span class="small nm-cm" role="status"></span></div>'
     +'<label class="nm-f w"><span>الصق الرد هنا</span><textarea data-a="reply" rows="5" placeholder="[الضمانات] ... [التوصية] ..."></textarea></label><div class="nm-row"><button type="button" data-a="fill">املأ الخانات</button></div></details>';
   h+='</div><div class="nm-side"><div class="nm-paper" aria-label="معاينة النموذج">'+docHtml(kind,D,{draft:true})+'</div></div></div>';
-  h+='<div class="nm-act"><button type="button" class="pri" data-a="issue">إصدار وطباعة PDF</button><button type="button" data-a="dpdf">طباعة مسودة</button><button type="button" data-a="reset">نموذج جديد فاضي</button><span class="small nm-msg" role="status" aria-live="polite"></span></div>';
+  h+='<div class="nm-act"><button type="button" class="pri" data-a="issue">إصدار وتنزيل PDF</button><button type="button" data-a="dpdf">تنزيل مسودة PDF</button><button type="button" data-a="reset">نموذج جديد فاضي</button><span class="small nm-msg" role="status" aria-live="polite"></span></div>';
   return h}
 function purposeSel(key){return '<div class="nm-row"><label class="nm-f w"><span>صيغ جاهزة</span><select data-a="pur" data-l="'+key+'"><option value="">— اختار صيغة —</option>'+N().LIB[key].map((p,i)=>opt(i,p.replace(/\*\*/g,''),'')).join('')+'</select></label></div>'}
 function rowsTable(k,cols){const R=D[k]||[];return '<div class="scroll"><table class="nm-rt"><thead><tr>'+cols.map(c=>'<th>'+esc(c[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'
@@ -133,7 +161,7 @@ function vLog(){
   h+='<div class="panel scroll"><table class="pv-t nm-log"><thead><tr><th>الرقم</th><th>النموذج</th><th>التاريخ</th><th>العميل أو مقدم الطلب</th><th class="num">المبلغ</th><th>الفرع</th><th>أصدره</th><th>الحالة</th><th></th></tr></thead><tbody>'
     +R.map(f=>'<tr data-id="'+esc(f.id)+'"'+(f.status==='cancelled'?' class="nm-cx"':'')+'><th class="name" dir="ltr">'+esc(f.no)+'</th><td>'+esc(K[f.kind]?K[f.kind].name:f.kind)+'</td><td>'+esc(N().dmy(f.form_date||f.created_at))+'</td><td>'+esc(f.party||'—')+'</td><td class="num">'+N().money(f.amount)+'</td><td>'+esc(brn(f.branch))+'</td><td>'+esc(f.created_by_name||'—')+'</td>'
       +'<td>'+(f.status==='cancelled'?'<span class="nm-bx">ملغي</span>'+(f.cancel_reason?'<small>'+esc(f.cancel_reason)+'</small>':''):'ساري')+'</td>'
-      +'<td class="nm-ac"><button type="button" class="x" data-a="lprint">طباعة PDF</button><button type="button" class="x" data-a="lhtml">ملف للطباعة</button>'
+      +'<td class="nm-ac"><button type="button" class="x" data-a="lpdf">تنزيل PDF</button>'+(PREVIEW()?'':'<button type="button" class="x" data-a="lprint">طباعة</button>')
       +(f.kind!=='TR'&&f.status==='issued'?'<button type="button" class="x" data-a="ltr">طلب تحويل</button>':'')
       +(f.status==='issued'&&(own()||f.created_by===me().id)?'<button type="button" class="x del" data-a="lcx">إلغاء</button>':'')+'</td></tr>').join('')+'</tbody></table></div>';
   return h}
@@ -200,12 +228,23 @@ async function readSimah(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!
 /* تعريف الراتب */
 async function readSal(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!f)return;m.textContent='بقرا تعريف الراتب…';
   try{if(!window.SIMAH||!window.SIMAH.readSalary)throw new Error('no parser');const r=await window.SIMAH.readSalary(f);const M=N().money;
-    if(r.scanned){m.textContent='تعريف الراتب ده صورة ممسوحة ومفيهوش نص، اكتب جهة العمل والراتب باليد.';return}
-    const want=kind==='DP'?'net':'gross',v=r[want]!=null?r[want]:(r.gross!=null?r.gross:r.net);
+    if(r.scanned){m.textContent='تعريف الراتب ده صورة ممسوحة ومفيهوش نص يتقري، اكتب جهة العمل والراتب باليد.';return}
+    const want=kind==='DP'?'net':'gross',alt=want==='net'?'gross':'net',v=r[want]!=null?r[want]:r[alt];
     if(r.employer)D.employer=r.employer;if(v!=null)D.salary=String(v);
-    const F=r.found||{},lab={gross:'الإجمالي',net:'الصافي',basic:'الأساسي',housing:'السكن',transport:'النقل',other:'بدلات أخرى',gosi:'التأمينات'};
+    const F=r.found||{},lab={basic:'الأساسي',housing:'السكن',transport:'النقل',other:'بدلات أخرى',gross:'الإجمالي',net:'الصافي',gosi:'التأمينات'};
     const parts=Object.keys(lab).filter(k=>F[k]!=null).map(k=>lab[k]+' '+M(F[k]));
-    redraw();$('.nm-sm').textContent=(r.employer||v!=null?'من تعريف الراتب: '+[r.employer?'جهة العمل '+r.employer:'',v!=null?(want==='net'?'صافي الراتب ':'إجمالي الراتب ')+M(v)+(want==='net'&&r.netCalc?' (الأساسي + البدلات − التأمينات)':'')+(r[want]==null?' (ما لقيتش '+(want==='net'?'الصافي':'الإجمالي')+'، حطيت '+(want==='net'?'الإجمالي':'الصافي')+')':''):''].filter(Boolean).join('، ')+'.':'ما لقيتش جهة العمل ولا الراتب في الملف، اكتبهم باليد.')+(parts.length?' اللي في الملف: '+parts.join('، ')+'.':'')+' راجعهم قبل الإصدار.'}
+    const out=[];
+    out.push(r.employer?'جهة العمل: '+r.employer+'.':'ما لقيتش جهة العمل، اكتبها باليد.');
+    if(parts.length)out.push('اللي في التعريف: '+parts.join('، ')+'.');
+    if(v==null)out.push('ما لقيتش الراتب، اكتبه باليد.');
+    else{const nm=want==='net'?'صافي الراتب':'إجمالي الراتب';
+      if(r[want]==null)out.push('التعريف مفيهوش '+(want==='net'?'الصافي':'الإجمالي')+'، فحطيت '+(want==='net'?'الإجمالي':'الصافي')+' '+M(v)+'. عدّله لو عندك الرقم.');
+      else{let t='حطيت '+nm+' '+M(v);
+        if(want==='gross'&&r.grossCalc)t+=' (الأساسي + البدلات)';
+        if(want==='net'&&r.netEst)t+=' تقديري: الأساسي + البدلات − تأمينات '+M(r.gosiEst)+' (9.75% من الأساسي + السكن). عدّله لو التأمينات الفعلية مختلفة';
+        else if(want==='net'&&r.netCalc)t+=' (الأساسي + البدلات − التأمينات)';
+        out.push(t+'.')}}
+    redraw();$('.nm-sm').textContent=out.join(' ')+' راجعهم قبل الإصدار.'}
   catch(e){console.error('salary',e);m.textContent='ما قدرتش أقرا الملف ده. اكتب جهة العمل والراتب باليد.'}
   finally{inp.value=''}}
 
@@ -247,8 +286,8 @@ async function draftPdf(btn){const msg=$('.nm-msg');btn.disabled=true;msg.textCo
   try{await output(docHtml(kind,D,{draft:true}),fname(kind,D,'مسودة'),msg)}catch(e){console.error(e);msg.textContent='ما قدرتش أجهز المسودة.'}finally{btn.disabled=false}}
 const rowDoc=f=>{const x=f.data||{};return docHtml(f.kind,x.d||{},{no:f.no,cfg:x.cfg&&x.cfg.people?Object.assign({branches:[],accounts:[]},x.cfg):cfg(),cancelled:f.status==='cancelled'})};
 async function logAct(a,tr,btn){const f=FORMS.find(x=>x.id===tr.dataset.id);if(!f)return;const K=N().KINDS[f.kind];
-  if(a==='lprint'){if(PREVIEW())return saveHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));return printHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no))}
-  if(a==='lhtml'){const l=btn.textContent;btn.disabled=true;try{await saveHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));btn.textContent='اتنزل'}catch(e){btn.textContent='ما اتنزلش'}finally{btn.disabled=false;setTimeout(()=>{btn.textContent=l},2500)}return}
+  if(a==='lprint')return printHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));
+  if(a==='lpdf'){const l=btn.textContent;btn.disabled=true;btn.textContent='بيتجهز…';try{await savePdf(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));btn.textContent='اتنزل'}catch(e){console.error('pdf',e);btn.textContent='ما اتنزلش'}finally{btn.disabled=false;setTimeout(()=>{btn.textContent=l},2500)}return}
   if(a==='ltr'){kind='TR';const dd=(f.data||{}).d||{};D=blank('TR');D.link=f.no;D.amount=String(f.amount||'');
     D.purpose=f.kind==='DP'?N().fill(N().LIB.p_tr[0],{'الدفعة الأولى':N().money(dd.dp),'الضريبة':N().money(dd.tax),'اسم العميل':f.party}):N().fill(N().LIB.p_tr[1],{'اسم العميل':f.party,'رقم النموذج':f.no});go('new');return}
   if(a==='lcx'){const d=modal('<h3>إلغاء '+esc(f.no)+'</h3><p>الرقم هيفضل في السجل بحالة «ملغي»، ومش هيتعاد استخدامه.</p><label class="nm-f w"><span>السبب</span><input data-r="1"></label><div class="tools"><button type="button" class="del" data-a="y">إلغاء النموذج</button><button type="button" data-a="n">رجوع</button></div>');
@@ -309,6 +348,6 @@ window.NM={can,
       await Promise.all([loadCfg(),loadForms(),watchPm().catch(()=>{})]);D=loadDraft(kind)||blank(kind)}
     else if(view==='log')await loadForms();
     draw()},
-  _t:{docHtml,pageDoc,missing:()=>missing(),get D(){return D},set D(v){D=v},get kind(){return kind},set kind(v){kind=v},cfg,FORMS:()=>FORMS}};
+  _t:{docHtml,pageDoc,fit,pdfBlob,missing:()=>missing(),get D(){return D},set D(v){D=v},get kind(){return kind},set kind(v){kind=v},cfg,FORMS:()=>FORMS}};
 if(window.__mcCtx){window.NM.mount(window.__mcCtx);if(/^#forms/.test(location.hash))try{dispatchEvent(new HashChangeEvent('hashchange'))}catch(e){}}
 })();

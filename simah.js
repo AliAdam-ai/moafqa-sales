@@ -161,33 +161,69 @@ async function readFile(file){const lib=await pdfjs();const buf=new Uint8Array(a
 
 
 /* ---------- تعريف الراتب: جهة العمل والراتب (الإجمالي والصافي ومكوناته لو مكتوبة) ---------- */
-const AMT=/\(?\s*(\d{1,3}(?:[,٬]\d{3})+(?:\.\d+)?|\d{3,7}(?:\.\d+)?)\s*\)?/;
-const SAL=[['gross',/(إجمالي|اجمالي)\s*(الراتب|الأجر|الاجر|المرتب)|(الراتب|الأجر|الاجر)\s*(الإجمالي|الاجمالي)|راتبا?\s*شهريا?\s*(إجماليا?|اجماليا?)|total\s*(salary|monthly)|gross\s*salary/i],
-  ['net',/صافي\s*(الراتب|الأجر|الاجر|المرتب)|(الراتب|الأجر)\s*الصافي|net\s*salary/i],
-  ['basic',/(الراتب|الأجر|الاجر)\s*(الأساسي|الاساسي)|basic\s*salary/i],
-  ['housing',/بدل\s*(ال)?سكن|housing/i],
-  ['transport',/بدل\s*(ال)?(نقل|مواصلات)|transport/i],
-  ['other',/بدلات\s*(أخرى|اخرى)|بدل\s*(طبيعة|اتصال|إعاشة|اعاشة)|other\s*allowance/i],
-  ['gosi',/(التأمينات|التامينات|تأمينات|تامينات)|gosi|social\s*insurance/i]];
+const nrm=s=>clean(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[یى](?=\S)/g,'ي').replace(/ی/g,'ي').replace(/ک/g,'ك').replace(/٫/g,'.').replace(/٬/g,',');
+const isAr=s=>(s.match(/[\u0600-\u06FF]/g)||[]).length>=(s.match(/[A-Za-z]/g)||[]).length;
+const SAL=[
+  ['gross',/(?:إجمالي|اجمالي|الإجمالي|الاجمالي|الأجمالي)\s*(?:الراتب|الأجر|الاجر|المرتب|شهريا|الشهري)?|(?:الراتب|الأجر|الاجر)\s*(?:الإجمالي|الاجمالي|الأجمالي)|total\s*(?:monthly\s*)?(?:salary|package)?|gross\s*(?:monthly\s*)?salary|يتقاضى[^\n]{0,30}قدره/i],
+  ['net',/صافي\s*(?:ال)?(?:راتب|أجر|اجر|مرتب)|(?:الراتب|الأجر|الاجر)\s*الصافي|net\s*(?:monthly\s*)?salary|monthly\s*net/i],
+  ['basic',/(?:الراتب|الأجر|الاجر|راتب|أجر)\s*(?:ال)?(?:أساسي|اساسي)|رات\s*\|?\s*[أا]ساسي|basic\s*(?:monthly\s*)?salary|monthly\s*basic/i],
+  ['housing',/بدل?\s*\|?\s*(?:ال)?سكن|housing/i],
+  ['transport',/بدل?\s*\|?\s*(?:ال)?(?:نقل|مواصل|مواصال)|(?:^|[\s|+])النقل|transport(?:ation)?/i],
+  ['other',/بدل\s*(?:ال)?(?:جوال|هاتف|اتصال|طبيعة|إعاشة|اعاشة|تمثيل|خطر|ندرة)|بدلات\s*(?:أخرى|اخرى)|(?:mobile|phone|food)\s*allowance|other\s*allowances?/i],
+  ['gosi',/التأمينات|التامينات|تأمينات|تامينات|gosi|social\s*insurance|حسم\s*التقاعد/i]];
+const OK3=/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/,PLAIN=/^\d{1,7}(?:\.\d{1,2})?$/;
+/* رقم من نص: بيرجع {v,raw} أو null. لو الرقم مقلوب (٠٠٠,٧) بيعدله */
+function amounts(t){const out=[];const re=/\d[\d,.]*\d|\d/g;let m;
+  while((m=re.exec(t))){const raw=m[0].replace(/[.,]$/,''),pre=t[m.index-1]||'',post=t[m.index+m[0].length]||'';
+    if(/[\/\-]/.test(pre)&&/\d/.test(t[m.index-2]||'')||/[\/\-]\d/.test(t.slice(m.index+m[0].length,m.index+m[0].length+2)))continue;
+    let v=null;if(OK3.test(raw)||PLAIN.test(raw)&&raw.replace('.','').length<=8)v=+raw.replace(/,/g,'');
+    else{const r=rev(raw);if(OK3.test(r))v=+r.replace(/,/g,'')}
+    if(v!=null&&v<2e6&&!(raw.length>=9&&!/[.,]/.test(raw)))out.push({v,raw,i:m.index})}
+  return out}
 function salary(pagesItems){
-  const pages=pagesItems.map(lines);const L=[].concat(...pages);const T=L.map(l=>l.t);
-  if(T.join('').length<40)return {scanned:true};
-  const r={scanned:false,found:{}};const all=T.join('\n');
+  const pages=pagesItems.map(lines);const L=[].concat(...pages);
+  L.forEach(l=>{l.ch.forEach(c=>{c.s=nrm(c.s)});l.t=l.ch.map(c=>c.s).join(' | ');
+    l.lat=!isAr(l.t)?[...l.ch].sort((a,b)=>a.x0-b.x0).map(c=>c.s).join(' | '):l.t});
+  const letters=L.map(l=>l.t).join('').replace(/[^A-Za-z\u0600-\u06FF]/g,'');
+  if(letters.length<40)return {scanned:true};
+  const r={scanned:false,found:{},raw:{}};
   /* جهة العمل */
-  const emp=[/(?:تشهد|تفيد)\s+(.{3,70}?)\s+(?:بأن|بان|أن|ان)\s/,/يعمل\s+(?:لدى|لدي|في|بـ?)\s*(.{3,70}?)(?:\s+بوظيفة|\s+بمسمى|\s+منذ|\s+اعتبارا|،|\.|\||$)/,
-    /(?:جهة العمل|اسم المنشأة|اسم المنشاة|اسم الجهة|صاحب العمل|المنشأة|المنشاة|employer|company)\s*[:：]?\s*\|?\s*([^|\n]{3,70})/i];
-  for(const re of emp){const m=re.exec(all);if(m){r.employer=m[1].replace(/[|]/g,' ').replace(/\s+/g,' ').replace(/^(شركة|مؤسسة|وزارة)\s*/,(x)=>x).trim();break}}
-  /* المبالغ: كل سطر فيه كلمة من القائمة وبعدها رقم */
-  for(const l of L){const t=l.t;
-    for(const [k,re] of SAL){if(r.found[k]!=null||!re.test(t))continue;
-      const after=t.slice(t.search(re));const m=AMT.exec(after.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))||AMT.exec(t);
-      if(m){const v=+m[1].replace(/[,٬]/g,'');if(v>=100&&v<5e6)r.found[k]=v}}}
-  const f=r.found,parts=['basic','housing','transport','other'].reduce((x,k)=>x+(f[k]||0),0);
-  r.gross=f.gross!=null?f.gross:(f.basic?parts:null);
-  /* الصافي: لو مكتوب. ولو لأ: الأساسي + السكن + البدلات المعترف بيها − التأمينات (قاعدة علي) */
-  r.net=f.net!=null?f.net:(f.basic&&f.gosi!=null?Math.round((parts-f.gosi)*100)/100:null);
-  r.netCalc=f.net==null&&r.net!=null;
-  return r}
+  const AR=L.map(l=>l.ch.filter(c=>isAr(c.s)).map(c=>c.s).join(' ')).filter(Boolean).join(' '),EN=L.filter(l=>!isAr(l.t)).map(l=>l.lat.replace(/\s*\|\s*/g,' ')).join(' ');
+  const emp=[[AR,/(?:تشهد|تفيد|نفيدكم\s+نحن|نفيد\s+نحن)\s+(.{3,70}?)\s*[،,]?\s+(?:بأن|بان)\s/],
+    [AR,/(?:يعمل|تعمل)\s+(?:لدى|لدي)\s+(.{3,80}?)(?=\s+(?:بداية|منذ|بوظيفة|بمسمى|اعتبارا|بمهنة)|\s*[،.|]|$)/],
+    [AR,/(?:يعمل|تعمل)\s+لدينا\s+(?:ب)?((?:شركة|مؤسسة)\s+.{2,50}?)(?=\s+(?:ولا|و?منذ|بوظيفة|بمسمى)|\s*[،.|]|$)/],
+    [AR,/(?:جهة العمل|اسم المنشأة|اسم المنشاة|صاحب العمل)\s*[:：]?\s*([^|،.]{3,60}?)(?=\s+رقم|\s*[|،.]|$)/],
+    [EN,/employed\s+(?:by|with|at)\s+([A-Z][\w&'.\- ]{2,60}?)(?=\s+(?:since|until|from|as|and)\b|\s*[.,]|$)/],
+    [EN,/working\s+(?:for|with|at)\s+([A-Z][\w&'.\- ]{2,70}?)(?=\s+(?:since|until|from|as|and)\b|\s*[.,]|$)/],
+    [EN,/^\s*([A-Z][\w&'.\- ]{3,90}?),?\s+certifies\s+that/m],
+    [EN,/,\s*([A-Z][\w&'.\-]+(?:\s+[A-Z][\w&'.\-]+){0,5})\s+has\s+been\s+employed\s+(?:with|by)\b/]];
+  for(const [txt,re] of emp){const m=re.exec(txt);if(m){r.employer=m[1].replace(/[|]/g,' ').replace(/\s+/g,' ').replace(/[،,.:\s]+$/,'').trim();if(r.employer.length>=3)break;delete r.employer}}
+  /* المبالغ */
+  const hits=l=>{const h=[];for(const t of [l.t,l.lat]){for(const [k,re] of SAL){const g=new RegExp(re.source,'gi');let m;while((m=g.exec(t))){h.push({k,i:m.index,e:m.index+m[0].length,t});if(!m[0].length)g.lastIndex++}}}
+    return h.sort((a,b)=>a.i-b.i)};
+  const otherSeen=new Set();
+  L.forEach((l,li)=>{const H=hits(l);
+    for(const h of H){if(h.k!=='other'&&r.found[h.k]!=null)continue;
+      const same=H.filter(x=>x.t===h.t),nx=same.find(x=>x.i>=h.e),pv=[...same].reverse().find(x=>x.e<=h.i);
+      let a=amounts(h.t.slice(h.e,nx?nx.i:undefined))[0];
+      if(!a)a=amounts(h.t.slice(pv?pv.e:0,h.i)).pop();
+      if(!a){const n=L[li+1];if(n&&!hits(n).length)a=amounts(n.t)[0]}
+      if(!a)continue;
+      if(h.k==='other'){if(otherSeen.has(li))continue;otherSeen.add(li);r.found.other=(r.found.other||0)+a.v;(r.raw.other=r.raw.other||[]).push(a.raw)}
+      else{r.found[h.k]=a.v;r.raw[h.k]=a.raw}}});
+  const f=r.found,P=['basic','housing','transport','other'],sum=()=>P.reduce((x,k)=>x+(f[k]||0),0);
+  /* لو المكونات مش بتساوي الإجمالي: جرّب تعدل رقم مقلوب (005 = 500) */
+  if(f.gross!=null&&f.basic!=null&&Math.abs(sum()-f.gross)>0.5){
+    for(const k of P){const raws=[].concat(r.raw[k]||[]);for(const raw of raws){if(!/^\d+$/.test(raw))continue;const alt=+rev(raw),d=alt-+raw;
+      if(Math.abs(sum()+d-f.gross)<=0.5){f[k]+=d;break}}}}
+  const sa=/(?:الجنسي[ةه][^|\n]{0,12}\|?\s*:?\s*\|?\s*(?:ال)?سعودي)|nationality[^\n]{0,15}saudi|saudi[a]?(?:\s*arabia)?\s*:?\s*\|?\s*nationality|سعودي\s*الجنسية/i.test(L.map(l=>l.t+' '+l.lat).join('\n'));
+  const parts=sum();
+  r.gross=f.gross!=null?f.gross:(f.basic!=null?parts:null);r.grossCalc=f.gross==null&&r.gross!=null;
+  if(f.net!=null)r.net=f.net;
+  else if(f.basic!=null&&f.gosi!=null)r.net=Math.round((parts-f.gosi)*100)/100,r.netCalc=true;
+  else if(f.basic!=null&&sa){r.gosiEst=Math.round(Math.min((f.basic||0)+(f.housing||0),45000)*0.0975*100)/100;r.net=Math.round((parts-r.gosiEst)*100)/100;r.netCalc=true;r.netEst=true}
+  else r.net=null;
+  r.saudi=sa;delete r.raw;return r}
 async function readSalary(file){const lib=await pdfjs();const buf=new Uint8Array(await file.arrayBuffer());return salary(await itemsOf(buf,lib))}
 
 const API={parse,lines,itemsOf,readFile,salary,readSalary};
