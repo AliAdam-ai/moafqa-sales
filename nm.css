@@ -47,3 +47,4 @@
 .nm-d{white-space:nowrap;direction:ltr;unicode-bidi:isolate}td.nm-d{text-align:right}
 .nm-log th.name{white-space:nowrap}.nm-k{white-space:nowrap}
 .nm-log .nm-ac{white-space:normal;min-width:230px}.nm-log .nm-ac>*{margin:2px 0 2px 4px}
+.nm-clear{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px}.nm-clear span{font-size:1.1em}

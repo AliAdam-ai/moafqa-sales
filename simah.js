@@ -223,7 +223,14 @@ function salary(pagesItems){
   else if(f.basic!=null&&f.gosi!=null)r.net=Math.round((parts-f.gosi)*100)/100,r.netCalc=true;
   else if(f.basic!=null&&sa){r.gosiEst=Math.round(Math.min((f.basic||0)+(f.housing||0),45000)*0.0975*100)/100;r.net=Math.round((parts-r.gosiEst)*100)/100;r.netCalc=true;r.netEst=true}
   else r.net=null;
-  r.saudi=sa;delete r.raw;return r}
+  r.saudi=sa;r.id=idOf(L);delete r.raw;return r}
+/* رقم الهوية في تعريف الراتب: لازم يكون جنبه كلمة هوية أو إقامة أو سجل مدني (عشان ما ناخدش رقم السجل التجاري بالغلط).
+   لو الرقم طالع مقلوب (من الكتابة من اليمين للشمال) بنعدله. لو مالقيناهوش بنرجّع null والمستخدم يكتبه باليد. */
+function idOf(L){const D=s=>s.replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0);
+  const re=/(?:هوي[ةه]|الهوي[ةه]|إقام[ةه]|اقام[ةه]|الإقام[ةه]|الاقام[ةه]|السجل\s*المدني|سجل\s*مدني|national\s*id|iqama|id\s*(?:no|number|#)|identity)[^\d]{0,25}(\d{10})(?!\d)/gi;
+  const ok=n=>/^[12]\d{9}$/.test(n);
+  for(const l of L)for(const t of [l.t,l.lat]){const g=new RegExp(re.source,'gi');let m;while((m=g.exec(D(t)))){const n=m[1];if(ok(n))return n;if(ok(rev(n)))return rev(n)}}
+  return null}
 async function readSalary(file){const lib=await pdfjs();const buf=new Uint8Array(await file.arrayBuffer());return salary(await itemsOf(buf,lib))}
 
 const API={parse,lines,itemsOf,readFile,salary,readSalary};
