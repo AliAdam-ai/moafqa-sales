@@ -365,7 +365,7 @@ async function signUp(inp){const tr=inp.closest('tr[data-id]'),f=tr&&FORMS.find(
   const lab=inp.closest('label');if(lab)lab.classList.add('busy');
   try{const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg',path=f.id+'/'+f.no+'-'+Date.now()+'.'+ext;
     const up=await C.sb.storage.from('forms-signed').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
-    const {data,error}=await C.sb.rpc('form_sign',{p_id:f.id,p_path:path});if(error)throw error;Object.assign(f,Array.isArray(data)?data[0]:data);draw()}
+    const {data,error}=await C.sb.rpc('form_sign',{p_id:f.id,p_path:path});if(error){try{await C.sb.storage.from('forms-signed').remove([path])}catch(_){}throw error}Object.assign(f,Array.isArray(data)?data[0]:data);draw()}
   catch(e){alert('ما اترفعتش: '+((e&&e.message)||'جرّب تاني'))}finally{if(lab)lab.classList.remove('busy')}}
 async function logAct(a,tr,btn){const f=FORMS.find(x=>x.id===tr.dataset.id);if(!f)return;const K=N().KINDS[f.kind];
   if(a==='lprint')return printHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));
