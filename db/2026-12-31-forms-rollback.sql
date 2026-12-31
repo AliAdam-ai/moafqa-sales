@@ -4,6 +4,12 @@ do $$ begin
 end $$;
 drop function if exists public.form_cancel(uuid, text);
 drop function if exists public.form_issue(text, text, date, text, numeric, jsonb);
+drop function if exists public.form_issue(text, text, date, text, numeric, jsonb, date);
+drop function if exists public.form_recover(uuid, date, text);
+drop function if exists public.form_sign(uuid, text);
+drop policy if exists forms_signed_read on storage.objects;
+drop policy if exists forms_signed_ins on storage.objects;
+-- مكان النسخ الموقعة (forms-signed) بيفضل زي ما هو عشان ما تضيعش ملفات موقعة؛ امسحه من لوحة Supabase لو عايز
 drop table if exists public.forms;
 drop table if exists public.form_seq;
 drop table if exists public.forms_set;

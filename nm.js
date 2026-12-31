@@ -154,22 +154,92 @@ function chkNote(){const s=has(D.surplus)?N().n0(D.surplus):surplusAuto();if(s==
   const parts=['الدفعة الأولى','الضريبة','السعي'].map(amtOf).reduce((x,v)=>x+(v||0),0);
   return Math.abs(parts-s)<0.5?'الفائض بيساوي الدفعة الأولى + الضريبة + السعي.':'تنبيه: الدفعة الأولى + الضريبة + السعي = '+N().money(parts)+'، والفائض '+N().money(s)+'.'}
 
+/* ---------- الاسترداد: النماذج اللي ليها تاريخ استرداد ولسه ما اتسددتش (بيظهر لصاحب البرنامج بس، ومفيش إشعارات لحد) ---------- */
+const todayISO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh'}).format(new Date());
+const dayDiff=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);
+const dueOf=f=>f.due_date||((f.data||{}).d||{}).back_date||null;
+function openRec(){const t=todayISO();return FORMS.filter(f=>f.kind!=='TR'&&f.status==='issued'&&!f.recovered_on&&dueOf(f)).map(f=>Object.assign({},f,{_due:dueOf(f),_left:dayDiff(dueOf(f),t)})).sort((a,b)=>a._left-b._left)}
+const SOON=7;
+function recAlerts(){return own()?openRec().filter(f=>f._left<=SOON).length:0}
+function vRec(){if(!own())return '';const R=openRec();if(!R.length)return '';
+  const over=R.filter(f=>f._left<0),soon=R.filter(f=>f._left>=0&&f._left<=SOON),later=R.filter(f=>f._left>SOON);
+  const tot=a=>N().money(a.reduce((x,f)=>x+N().n0(f.amount),0));
+  const row=f=>'<tr data-id="'+esc(f.id)+'"><th class="name" dir="ltr">'+esc(f.no)+'</th><td>'+esc(f.party||'—')+'</td><td class="num">'+N().money(f.amount)+'</td><td class="nm-d">'+esc(N().dmy(f._due))+'</td><td>'
+    +(f._left<0?'<span class="nm-bx bad">متأخر '+(-f._left)+' يوم</span>':f._left===0?'<span class="nm-bx warn">النهارده</span>':'<span class="nm-bx '+(f._left<=SOON?'warn':'mute')+'">باقي '+f._left+' يوم</span>')+'</td>'
+    +'<td class="nm-ac"><button type="button" class="x" data-a="lrec">اتسدد</button></td></tr>';
+  return '<div class="panel nm-rec"><h3>مبالغ مستحقة الاسترداد <small>(بتظهر ليك إنت بس)</small></h3><p class="small">'
+    +(over.length?'<b class="bad">'+over.length+' متأخر</b> بإجمالي '+tot(over)+' ريال · ':'')+(soon.length?'<b class="warn">'+soon.length+' خلال '+SOON+' أيام</b> بإجمالي '+tot(soon)+' ريال · ':'')+(later.length?later.length+' بعد كده بإجمالي '+tot(later)+' ريال':'').replace(/ · $/,'')
+    +'</p><div class="scroll"><table class="pv-t nm-log"><thead><tr><th>الرقم</th><th>العميل</th><th class="num">المبلغ</th><th>تاريخ الاسترداد</th><th>الحالة</th><th></th></tr></thead><tbody>'+R.map(row).join('')+'</tbody></table></div></div>'}
+
+/* ---------- تصدير السجل Excel (ملف xlsx حقيقي) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  for(const [name,str] of files){const nb=enc.encode(name),db=enc.encode(str),crc=CRC(db);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
+    parts.push(lh,nb,db);cd.push({nb,crc,len:db.length,off});off+=lh.length+nb.length+db.length}
+  const cds=[];let cdl=0;for(const c of cd){const h=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c.crc),...u32(c.len),...u32(c.len),...u16(c.nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(c.off)]);cds.push(h,c.nb);cdl+=h.length+c.nb.length}
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(cd.length),...u16(cd.length),...u32(cdl),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cds,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const xdate=iso=>{if(!iso)return null;const t=Date.parse(String(iso).slice(0,10)+'T00:00:00Z');return isNaN(t)?null:t/864e5+25569};
+/* rows: [[{v,t:'s'|'n'|'d'|'f',st}]] ; st: 1=عنوان 2=رقم 3=تاريخ 4=إجمالي رقم 5=إجمالي نص */
+function xlsx(sheet,rows,widths){
+  const cell=(c,ri,ci)=>{const r=col(ci)+(ri+1),st=c.st?' s="'+c.st+'"':'';
+    if(c.t==='n'&&c.v!==''&&c.v!=null&&isFinite(c.v))return '<c r="'+r+'"'+st+'><v>'+(+c.v)+'</v></c>';
+    if(c.t==='d'){const d=xdate(c.v);if(d!=null)return '<c r="'+r+'"'+st+'><v>'+d+'</v></c>'}
+    if(c.t==='f')return '<c r="'+r+'"'+st+'><f>'+xe(c.v)+'</f></c>';
+    return '<c r="'+r+'"'+st+' t="inlineStr"><is><t xml:space="preserve">'+xe(c.v)+'</t></is></c>'};
+  const sh='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    +'<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'
+    +rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((c,ci)=>cell(c,ri,ci)).join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+col(widths.length-1)+'1"/></worksheet>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>'
+    +'<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    +'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2328"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    +'<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    +'<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>'
+    +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  return zip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="'+xe(sheet)+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+xe(sheet)+'\'!$A$1:$'+col(widths.length-1)+'$1</definedName></definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/worksheets/sheet1.xml',sh],['xl/styles.xml',styles]])}
+const monthOf=f=>String(f.form_date||f.created_at||'').slice(0,7);
+function exportMonth(m){const K=N().KINDS,brn=k=>(cfg().branches.find(b=>b.k===k)||{}).name||k||'';
+  const R=FORMS.filter(f=>!m||monthOf(f)===m).sort((a,b)=>a.kind.localeCompare(b.kind)||a.seq-b.seq);
+  const H=['الرقم','النموذج','التاريخ','الفرع','العميل أو مقدم الطلب','المبلغ','الحالة','سبب الإلغاء','تاريخ الاسترداد','اتسدد في','أصدره','النسخة الموقعة'];
+  const st=f=>f.status==='cancelled'?'ملغي':f.signed_path?'معتمد':'ساري';
+  const rows=[H.map(v=>({v,st:1}))];
+  for(const f of R)rows.push([{v:f.no},{v:K[f.kind]?K[f.kind].name:f.kind},{v:f.form_date||String(f.created_at||'').slice(0,10),t:'d',st:3},{v:brn(f.branch)},{v:f.party||''},{v:+f.amount||0,t:'n',st:2},{v:st(f)},{v:f.cancel_reason||''},
+    {v:dueOf(f)||'',t:'d',st:3},{v:f.recovered_on||'',t:'d',st:3},{v:f.created_by_name||''},{v:f.signed_path?'مرفوعة':'لا'}]);
+  const n=R.length+1;rows.push([]);
+  for(const k of Object.keys(K)){rows.push([{v:'إجمالي '+K[k].name+' (من غير الملغي)',st:5},{v:'',st:5},{v:'',st:5},{v:'',st:5},{v:'',st:5},{v:'SUMIFS(F2:F'+n+',B2:B'+n+',"'+K[k].name+'",G2:G'+n+',"<>ملغي")',t:'f',st:4}])}
+  return xlsx('سجل النماذج',rows,[18,26,12,16,32,14,10,28,14,12,18,14])}
+
+const SHORT={ES:'سداد مبكر',DP:'دفعة أولى',TR:'طلب تحويل'};
 function vLog(){
   const K=N().KINDS,y=new Set(FORMS.map(f=>f.year));
   let h='<div class="nm-row nm-lf"><label class="nm-f"><span>النوع</span><select data-lf="k"><option value="">الكل</option>'+Object.values(K).map(x=>opt(x.code,x.name,LF.k)).join('')+'</select></label>'
     +'<label class="nm-f"><span>السنة</span><select data-lf="y"><option value="">الكل</option>'+[...y].sort((a,b)=>b-a).map(v=>opt(v,v,LF.y)).join('')+'</select></label>'
     +'<label class="nm-f"><span>بحث</span><input data-lf="q" value="'+esc(LF.q)+'" placeholder="الرقم أو الاسم"></label><button type="button" data-a="reload">تحديث</button></div>';
+  const ms=[...new Set(FORMS.map(monthOf).filter(Boolean))].sort().reverse();if(!LF.m||!ms.includes(LF.m))LF.m=ms[0]||'';
+  h+=(ms.length?'<div class="nm-row nm-xl"><label class="nm-f"><span>تصدير شهر</span><select data-lf="m">'+ms.map(m=>opt(m,m.slice(5)+'-'+m.slice(0,4),LF.m)).join('')+'</select></label><button type="button" data-a="xls">تنزيل Excel</button><span class="small nm-xm" role="status"></span></div>':'')+vRec();
   const R=FORMS.filter(f=>(!LF.k||f.kind===LF.k)&&(!LF.y||String(f.year)===LF.y)&&(!LF.q||(f.no+' '+f.party).includes(LF.q)));
   if(!R.length)return h+'<p class="pv-empty">مفيش نماذج اتطلعت لسه.</p>';
   const brn=k=>(cfg().branches.find(b=>b.k===k)||{}).name||k||'—';
   h+='<div class="panel scroll"><table class="pv-t nm-log"><thead><tr><th>الرقم</th><th>النموذج</th><th>التاريخ</th><th>العميل أو مقدم الطلب</th><th class="num">المبلغ</th><th>الفرع</th><th>أصدره</th><th>الحالة</th><th></th></tr></thead><tbody>'
-    +R.map(f=>'<tr data-id="'+esc(f.id)+'"'+(f.status==='cancelled'?' class="nm-cx"':'')+'><th class="name" dir="ltr">'+esc(f.no)+'</th><td>'+esc(K[f.kind]?K[f.kind].name:f.kind)+'</td><td>'+esc(N().dmy(f.form_date||f.created_at))+'</td><td>'+esc(f.party||'—')+'</td><td class="num">'+N().money(f.amount)+'</td><td>'+esc(brn(f.branch))+'</td><td>'+esc(f.created_by_name||'—')+'</td>'
-      +'<td>'+(f.status==='cancelled'?'<span class="nm-bx">ملغي</span>'+(f.cancel_reason?'<small>'+esc(f.cancel_reason)+'</small>':''):'ساري')+'</td>'
+    +R.map(f=>'<tr data-id="'+esc(f.id)+'"'+(f.status==='cancelled'?' class="nm-cx"':'')+'><th class="name" dir="ltr">'+esc(f.no)+'</th><td class="nm-k">'+esc(SHORT[f.kind]||f.kind)+'</td><td class="nm-d">'+esc(N().dmy(f.form_date||f.created_at))+'</td><td>'+esc(f.party||'—')+'</td><td class="num">'+N().money(f.amount)+'</td><td>'+esc(brn(f.branch))+'</td><td>'+esc(f.created_by_name||'—')+'</td>'
+      +'<td>'+(f.status==='cancelled'?'<span class="nm-bx">ملغي</span>'+(f.cancel_reason?'<small>'+esc(f.cancel_reason)+'</small>':''):(f.signed_path?'<span class="nm-bx ok">معتمد</span>':'ساري'))
+        +(f.kind!=='TR'&&f.status==='issued'&&dueOf(f)?'<small>'+(f.recovered_on?'اتسدد ':'الاسترداد ')+'<bdi dir="ltr" class="nm-d">'+esc(N().dmy(f.recovered_on||dueOf(f)))+'</bdi></small>':'')+'</td>'
       +'<td class="nm-ac"><button type="button" class="x" data-a="lpdf">تنزيل PDF</button>'+(PREVIEW()?'':'<button type="button" class="x" data-a="lprint">طباعة</button>')
       +(f.kind!=='TR'&&f.status==='issued'?'<button type="button" class="x" data-a="ltr">طلب تحويل</button>':'')
-      +(f.status==='issued'&&(own()||f.created_by===me().id)?'<button type="button" class="x del" data-a="lcx">إلغاء</button>':'')+'</td></tr>').join('')+'</tbody></table></div>';
+      +(f.signed_path?'<button type="button" class="x" data-a="lview">الموقعة</button>':'')
+      +(f.status==='issued'&&(own()&&true||!f.signed_path&&f.created_by===me().id)?'<label class="x nm-upx">'+(f.signed_path?'استبدال الموقعة':'رفع الموقعة')+'<input type="file" accept="application/pdf,image/jpeg,image/png" data-a="lsignf" hidden></label>':'')
+      +(own()&&f.kind!=='TR'&&f.status==='issued'&&dueOf(f)?(f.recovered_on?'<button type="button" class="x" data-a="lunrec">رجّع الاسترداد</button>':'<button type="button" class="x" data-a="lrec">اتسدد</button>'):'')
+      +(f.status==='issued'&&own()?'<button type="button" class="x del" data-a="lcx">إلغاء</button>':'')+'</td></tr>').join('')+'</tbody></table></div>';
   return h}
-let LF={k:'',y:'',q:''};
+let LF={k:'',y:'',q:'',m:''};
 
 function vSet(){
   if(!own())return '<p class="note">الإعدادات لصاحب البرنامج بس.</p>';
@@ -191,7 +261,7 @@ function readSet(f){const g=n=>(f.elements[n]&&f.elements[n].value||'').trim(),c
 const VIEWS=[['new','نموذج جديد'],['log','سجل النماذج'],['set','الإعدادات']];
 function draw(){if(!root)return;ensureCss();
   const vs=VIEWS.filter(v=>v[0]!=='set'||own());if(!vs.some(v=>v[0]===view))view='new';
-  root.innerHTML='<section class="band"><div class="wrap nm"><nav class="pv-nav nm-nav" aria-label="أقسام النماذج">'+vs.map(v=>'<a href="#forms-'+v[0]+'" class="'+(v[0]===view?'on':'')+'"'+(v[0]===view?' aria-current="page"':'')+'>'+v[1]+'</a>').join('')+'</nav>'+(STACK.length?'<button type="button" class="nm-back" data-a="back"><span aria-hidden="true">→</span> رجوع</button>':'')+'<div class="nm-body">'
+  root.innerHTML='<section class="band"><div class="wrap nm"><nav class="pv-nav nm-nav" aria-label="أقسام النماذج">'+vs.map(v=>'<a href="#forms-'+v[0]+'" class="'+(v[0]===view?'on':'')+'"'+(v[0]===view?' aria-current="page"':'')+'>'+v[1]+(v[0]==='log'&&recAlerts()?' <span class="nm-badge" title="مبالغ استرداد متأخرة أو قريبة">'+recAlerts()+'</span>':'')+'</a>').join('')+'</nav>'+(STACK.length?'<button type="button" class="nm-back" data-a="back"><span aria-hidden="true">→</span> رجوع</button>':'')+'<div class="nm-body">'
     +(view==='new'?vNew():view==='log'?vLog():vSet())+'</div></div></section>';
   fitPaper()}
 let STACK=[];
@@ -278,7 +348,7 @@ async function issue(btn){const msg=$('.nm-msg'),miss=missing();
     btn.disabled=true;msg.textContent='بحجز الرقم…';
     try{const c=cfg(),snap={people:c.people,branches:c.branches.filter(x=>x.k===D.branch),accounts:c.accounts.filter(x=>x.k===D.from||x.k===D.to)};
       const s=N().summary(kind,D);
-      const {data,error}=await C.sb.rpc('form_issue',{p_kind:kind,p_branch:D.branch||'',p_date:D.date||null,p_party:s.name,p_amount:s.amount,p_data:{d:D,cfg:snap}});
+      const {data,error}=await C.sb.rpc('form_issue',{p_kind:kind,p_branch:D.branch||'',p_date:D.date||null,p_party:s.name,p_amount:s.amount,p_data:{d:D,cfg:snap},p_due:(kind!=='TR'&&D.back_date)||null});
       if(error||!data)throw error||new Error('no row');const row=Array.isArray(data)?data[0]:data;
       FORMS.unshift(row);msg.textContent='اتصدر برقم '+row.no+'.';
       try{await output(docHtml(kind,D,{no:row.no,cfg:snap}),fname(kind,D,row.no),msg)}
@@ -289,13 +359,30 @@ async function issue(btn){const msg=$('.nm-msg'),miss=missing();
 async function draftPdf(btn){const msg=$('.nm-msg');btn.disabled=true;msg.textContent='مسودة من غير رقم.';
   try{await output(docHtml(kind,D,{draft:true}),fname(kind,D,'مسودة'),msg)}catch(e){console.error(e);msg.textContent='ما قدرتش أجهز المسودة.'}finally{btn.disabled=false}}
 const rowDoc=f=>{const x=f.data||{};return docHtml(f.kind,x.d||{},{no:f.no,cfg:x.cfg&&x.cfg.people?Object.assign({branches:[],accounts:[]},x.cfg):cfg(),cancelled:f.status==='cancelled'})};
+async function signUp(inp){const tr=inp.closest('tr[data-id]'),f=tr&&FORMS.find(x=>x.id===tr.dataset.id),file=inp.files&&inp.files[0];inp.value='';if(!f||!file)return;
+  if(!/^(application\/pdf|image\/(jpeg|png))$/.test(file.type)){alert('ارفع PDF أو صورة JPG أو PNG.');return}
+  if(file.size>10*1024*1024){alert('الملف أكبر من 10 ميجا.');return}
+  const lab=inp.closest('label');if(lab)lab.classList.add('busy');
+  try{const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg',path=f.id+'/'+f.no+'-'+Date.now()+'.'+ext;
+    const up=await C.sb.storage.from('forms-signed').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+    const {data,error}=await C.sb.rpc('form_sign',{p_id:f.id,p_path:path});if(error)throw error;Object.assign(f,Array.isArray(data)?data[0]:data);draw()}
+  catch(e){alert('ما اترفعتش: '+((e&&e.message)||'جرّب تاني'))}finally{if(lab)lab.classList.remove('busy')}}
 async function logAct(a,tr,btn){const f=FORMS.find(x=>x.id===tr.dataset.id);if(!f)return;const K=N().KINDS[f.kind];
   if(a==='lprint')return printHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));
   if(a==='lpdf'){const l=btn.textContent;btn.disabled=true;btn.textContent='بيتجهز…';try{await savePdf(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));btn.textContent='اتنزل'}catch(e){console.error('pdf',e);btn.textContent='ما اتنزلش'}finally{btn.disabled=false;setTimeout(()=>{btn.textContent=l},2500)}return}
   if(a==='ltr'){kind='TR';const dd=(f.data||{}).d||{};D=blank('TR');D.link=f.no;D.amount=String(f.amount||'');
     D.purpose=f.kind==='DP'?N().fill(N().LIB.p_tr[0],{'الدفعة الأولى':N().money(dd.dp),'الضريبة':N().money(dd.tax),'اسم العميل':f.party}):N().fill(N().LIB.p_tr[1],{'اسم العميل':f.party,'رقم النموذج':f.no});go('new');return}
-  if(a==='lcx'){const d=modal('<h3>إلغاء '+esc(f.no)+'</h3><p>الرقم هيفضل في السجل بحالة «ملغي»، ومش هيتعاد استخدامه.</p><label class="nm-f w"><span>السبب</span><input data-r="1"></label><div class="tools"><button type="button" class="del" data-a="y">إلغاء النموذج</button><button type="button" data-a="n">رجوع</button></div>');
-    d.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.a;if(k==='n')d.close();if(k!=='y')return;const r=d.querySelector('[data-r]').value.trim();if(!r){d.querySelector('[data-r]').focus();return}
+  if(a==='lview'){const l=btn.textContent;btn.disabled=true;try{const {data,error}=await C.sb.storage.from('forms-signed').createSignedUrl(f.signed_path,300);if(error||!data)throw error||new Error('x');
+      const w=window.open(data.signedUrl,'_blank','noopener');if(!w){const a2=document.createElement('a');a2.href=data.signedUrl;a2.target='_blank';a2.rel='noopener';document.body.appendChild(a2);a2.click();a2.remove()}}
+    catch(e){alert('ما قدرتش أفتح النسخة الموقعة: '+((e&&e.message)||''))}finally{btn.disabled=false;btn.textContent=l}return}
+  if(a==='lrec'){const t=todayISO(),d=modal('<h3>اتسدد مبلغ '+esc(f.no)+'</h3><p>'+esc(f.party||'')+' · '+N().money(f.amount)+' ريال. تاريخ الاسترداد '+esc(N().dmy(dueOf(f)))+'.</p><label class="nm-f"><span>اتسدد يوم</span><input type="date" data-d="1" value="'+t+'"></label><label class="nm-f w"><span>ملاحظة (اختياري)</span><input data-r="1" placeholder="مثلا: اتحول من فائض الشيك"></label><div class="tools"><button type="button" class="pri" data-a="y">تسجيل</button><button type="button" data-a="n">رجوع</button></div>');
+    d.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.a;if(k==='n')d.close();if(k!=='y')return;const on=d.querySelector('[data-d]').value;if(!on)return;
+      e.target.disabled=true;const {data,error}=await C.sb.rpc('form_recover',{p_id:f.id,p_on:on,p_note:d.querySelector('[data-r]').value.trim()});d.close();
+      if(error){alert('ما اتسجلش: '+error.message);return}Object.assign(f,Array.isArray(data)?data[0]:data);draw()});return}
+  if(a==='lunrec'){if(!confirm('ترجّع '+f.no+' لحالة «لسه ما اتسددش»؟'))return;const {data,error}=await C.sb.rpc('form_recover',{p_id:f.id,p_on:null,p_note:null});
+    if(error){alert('ما اتعملش: '+error.message);return}Object.assign(f,Array.isArray(data)?data[0]:data);draw();return}
+  if(a==='lcx'){const d=modal('<h3>إلغاء '+esc(f.no)+'</h3><p>الرقم هيفضل في السجل بحالة «ملغي»، ومش هيتعاد استخدامه. السبب لازم يتكتب.</p><label class="nm-f w"><span>سبب الإلغاء</span><input data-r="1"></label><div class="tools"><button type="button" class="del" data-a="y">إلغاء النموذج</button><button type="button" data-a="n">رجوع</button></div>');
+    d.addEventListener('click',async e=>{const k=e.target.dataset&&e.target.dataset.a;if(k==='n')d.close();if(k!=='y')return;const r=d.querySelector('[data-r]').value.trim();if(r.length<3){d.querySelector('[data-r]').focus();return}
       e.target.disabled=true;const {data,error}=await C.sb.rpc('form_cancel',{p_id:f.id,p_reason:r});d.close();
       if(error){alert('ما اتلغاش: '+error.message);return}const row=Array.isArray(data)?data[0]:data;Object.assign(f,row||{status:'cancelled',cancel_reason:r});draw()})}}
 
@@ -311,6 +398,7 @@ function wire(){
     if(t.dataset.lf&&t.tagName==='SELECT')return;
     if(a==='simah')return readSimah(t);
     if(a==='salary')return readSal(t);
+    if(a==='lsignf')return signUp(t);
     if(a==='deal'&&t.value)return pickDeal(t.value);
     if(a==='pur'&&t.value!==''){D.purpose=N().LIB[t.dataset.l][+t.value];redraw();return}
     if(a==='gadd'&&t.value!==''){const L=N().LIB[kind==='ES'?'g_es':'g_dp'];D.guar=D.guar||[];D.gshort=D.gshort||[];
@@ -334,6 +422,7 @@ function wire(){
     if(a==='reset'){const d=modal('<h3>تبدأ نموذج فاضي؟</h3><p>البيانات اللي كتبتها في النموذج ده هتتمسح.</p><div class="tools"><button type="button" class="pri" data-a="y">ابدأ من جديد</button><button type="button" data-a="n">رجوع</button></div>');
       d.addEventListener('click',ev=>{const k=ev.target.dataset&&ev.target.dataset.a;if(k==='y'){D=blank(kind);try{localStorage.removeItem(DKEY(kind))}catch(_){}d.close();draw()}if(k==='n')d.close()});return}
     if(a==='reload'){loadForms().then(draw);return}
+    if(a==='xls'){const m=LF.m,x=$('.nm-xm');b.disabled=true;(async()=>{try{await save('سجل النماذج - '+(m?m.slice(5)+'-'+m.slice(0,4):'كل الشهور')+'.xlsx',exportMonth(m));if(x)x.textContent='اتنزل.'}catch(e){console.error(e);if(x)x.textContent='ما اتنزلش.'}finally{b.disabled=false}})();return}
     if(a==='aadd'||a==='adel'){const f=b.closest('form');const c=readSet(f);if(a==='aadd')c.accounts.push({k:'a'+Date.now().toString(36),bank:'',label:'',short:'',iban:''});else c.accounts.splice(+b.dataset.i,1);
       CFG=Object.assign({},CFG,c);if(!c.accounts.length)CFG.accounts=[{k:'a1'}];draw();return}
     const tr=b.closest('tr[data-id]');if(tr&&a&&a.startsWith('l'))return logAct(a,tr,b)});
