@@ -159,6 +159,37 @@ async function itemsOf(data,lib){
   try{doc.destroy()}catch(e){}return pages}
 async function readFile(file){const lib=await pdfjs();const buf=new Uint8Array(await file.arrayBuffer());return parse(await itemsOf(buf,lib))}
 
-const API={parse,lines,itemsOf,readFile};
+
+/* ---------- تعريف الراتب: جهة العمل والراتب (الإجمالي والصافي ومكوناته لو مكتوبة) ---------- */
+const AMT=/\(?\s*(\d{1,3}(?:[,٬]\d{3})+(?:\.\d+)?|\d{3,7}(?:\.\d+)?)\s*\)?/;
+const SAL=[['gross',/(إجمالي|اجمالي)\s*(الراتب|الأجر|الاجر|المرتب)|(الراتب|الأجر|الاجر)\s*(الإجمالي|الاجمالي)|راتبا?\s*شهريا?\s*(إجماليا?|اجماليا?)|total\s*(salary|monthly)|gross\s*salary/i],
+  ['net',/صافي\s*(الراتب|الأجر|الاجر|المرتب)|(الراتب|الأجر)\s*الصافي|net\s*salary/i],
+  ['basic',/(الراتب|الأجر|الاجر)\s*(الأساسي|الاساسي)|basic\s*salary/i],
+  ['housing',/بدل\s*(ال)?سكن|housing/i],
+  ['transport',/بدل\s*(ال)?(نقل|مواصلات)|transport/i],
+  ['other',/بدلات\s*(أخرى|اخرى)|بدل\s*(طبيعة|اتصال|إعاشة|اعاشة)|other\s*allowance/i],
+  ['gosi',/(التأمينات|التامينات|تأمينات|تامينات)|gosi|social\s*insurance/i]];
+function salary(pagesItems){
+  const pages=pagesItems.map(lines);const L=[].concat(...pages);const T=L.map(l=>l.t);
+  if(T.join('').length<40)return {scanned:true};
+  const r={scanned:false,found:{}};const all=T.join('\n');
+  /* جهة العمل */
+  const emp=[/(?:تشهد|تفيد)\s+(.{3,70}?)\s+(?:بأن|بان|أن|ان)\s/,/يعمل\s+(?:لدى|لدي|في|بـ?)\s*(.{3,70}?)(?:\s+بوظيفة|\s+بمسمى|\s+منذ|\s+اعتبارا|،|\.|\||$)/,
+    /(?:جهة العمل|اسم المنشأة|اسم المنشاة|اسم الجهة|صاحب العمل|المنشأة|المنشاة|employer|company)\s*[:：]?\s*\|?\s*([^|\n]{3,70})/i];
+  for(const re of emp){const m=re.exec(all);if(m){r.employer=m[1].replace(/[|]/g,' ').replace(/\s+/g,' ').replace(/^(شركة|مؤسسة|وزارة)\s*/,(x)=>x).trim();break}}
+  /* المبالغ: كل سطر فيه كلمة من القائمة وبعدها رقم */
+  for(const l of L){const t=l.t;
+    for(const [k,re] of SAL){if(r.found[k]!=null||!re.test(t))continue;
+      const after=t.slice(t.search(re));const m=AMT.exec(after.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))||AMT.exec(t);
+      if(m){const v=+m[1].replace(/[,٬]/g,'');if(v>=100&&v<5e6)r.found[k]=v}}}
+  const f=r.found,parts=['basic','housing','transport','other'].reduce((x,k)=>x+(f[k]||0),0);
+  r.gross=f.gross!=null?f.gross:(f.basic?parts:null);
+  /* الصافي: لو مكتوب. ولو لأ: الأساسي + السكن + البدلات المعترف بيها − التأمينات (قاعدة علي) */
+  r.net=f.net!=null?f.net:(f.basic&&f.gosi!=null?Math.round((parts-f.gosi)*100)/100:null);
+  r.netCalc=f.net==null&&r.net!=null;
+  return r}
+async function readSalary(file){const lib=await pdfjs();const buf=new Uint8Array(await file.arrayBuffer());return salary(await itemsOf(buf,lib))}
+
+const API={parse,lines,itemsOf,readFile,salary,readSalary};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SIMAH=API;
 })(typeof window!=='undefined'?window:globalThis);

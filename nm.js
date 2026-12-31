@@ -33,40 +33,29 @@ function docHtml(k,d,meta){return N().body(k,d,meta&&meta.cfg||cfg(),Object.assi
 let cssDone=false;function ensureCss(){if(cssDone)return;const s=document.createElement('style');s.id='nmd-css';s.textContent=N().CSS;document.head.appendChild(s);cssDone=true}
 function fitPaper(){$$('.nm-paper').forEach(p=>{const doc=p.firstElementChild;if(!doc)return;const k=Math.min(1,p.clientWidth/794);doc.style.transform='scale('+k+')';p.style.height=Math.ceil(Math.max(1123,doc.scrollHeight)*k)+'px'})}
 
-/* ---------- PDF ---------- */
-const LIB={shot:['https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/dist/index.js','sha384-5Ua3TI0kiMYH8QdNy+vc5IWS3MTa2DzQEm/uKFDQ+/biJctek9hiSP6moIm2PVog'],
-  pdf:['https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3']};
-const got={};
-function lib(k){if(k==='shot'&&window.modernScreenshot)return Promise.resolve();if(k==='pdf'&&window.jspdf)return Promise.resolve();
-  return got[k]||(got[k]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB[k][0];s.integrity=LIB[k][1];s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{delete got[k];s.remove();no(new Error('lib'))};document.head.appendChild(s)}))}
-let fontCss=null;
-async function fonts(){if(fontCss!=null)return fontCss;fontCss='';
-  try{const l=document.querySelector('link[href*="fonts.googleapis.com/css2"]');if(l){const t=await (await fetch(l.href,{mode:'cors'})).text();
-    fontCss=t.split(/(?=\/\*\s*[\w-]+\s*\*\/)/).filter(b=>/^\/\*\s*(arabic|latin)\s*\*\//.test(b)).join('\n')}}catch(e){fontCss=''}return fontCss}
-async function buildPdf(html,title){
-  await Promise.all([lib('shot'),lib('pdf')]);ensureCss();try{await document.fonts.ready}catch(e){}
-  const host=document.createElement('div');host.className='nm-host';host.setAttribute('aria-hidden','true');host.innerHTML=html;document.body.appendChild(host);
-  try{const el=host.firstElementChild;for(const im of el.querySelectorAll('img'))try{await im.decode()}catch(e){}
-    /* لو المحتوى أطول من صفحة: نضغط المسافات الأول، وبعدين الخط، وبعدين نقسم على صفحتين */
-    for(const c of['k1','k2'])if(el.scrollHeight>1124)el.classList.add(c);
-    const W=794,H=Math.max(1123,Math.ceil(el.scrollHeight)),fcss=await fonts();
-    const cv=await window.modernScreenshot.domToCanvas(el,Object.assign({scale:2.5,width:W,height:H,backgroundColor:'#ffffff'},fcss?{font:{cssText:fcss,preferredFormat:'woff2'}}:{}));
-    const {jsPDF}=window.jspdf,P=new jsPDF({unit:'mm',format:'a4',compress:true}),pw=210,ph=297;
-    if(H<=1124)P.addImage(cv,'JPEG',0,0,pw,ph,undefined,'FAST');
-    else{/* نقطع عند آخر صف أو قسم يكفي في الصفحة */
-      const top=el.getBoundingClientRect().top,cuts=[...el.querySelectorAll('.nmd-s,tr,li,.nmd-note,.nmd-gt,.nmd-acc')].map(x=>Math.round(x.getBoundingClientRect().top-top)).filter(v=>v>200).sort((a,b)=>a-b);
-      let y=0,i=0;while(y<H-2){let e=Math.min(H,y+1123);if(e<H){const c=cuts.filter(v=>v>y+300&&v<=e).pop();if(c)e=c}
-        if(i)P.addPage();const k=cv.width/W,c=document.createElement('canvas');c.width=cv.width;c.height=Math.round((e-y)*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-        g.drawImage(cv,0,Math.round(y*k),cv.width,c.height,0,0,cv.width,c.height);P.addImage(c,'JPEG',0,0,pw,(e-y)*pw/W,undefined,'FAST');y=e;i++}}
-    P.setProperties({title:title||'نموذج',creator:'برنامج متابعة المبيعات - موافقة العقارية'});
-    return P.output('blob')}finally{host.remove()}}
-function printHtml(html,title){ensureCss();const fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:0;height:0;border:0;left:0;bottom:0';fr.setAttribute('aria-hidden','true');
-  const fl=document.querySelector('link[href*="fonts.googleapis.com/css2"]');
-  fr.srcdoc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><base href="'+esc(document.baseURI)+'"><title>'+esc(title||'نموذج')+'</title>'+(fl?'<link rel="stylesheet" href="'+esc(fl.href)+'">':'')+'<style>@page{size:A4;margin:0}html,body{margin:0}'+N().CSS+'</style></head><body>'+html+'</body></html>';
-  fr.onload=()=>{setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}},400);setTimeout(()=>fr.remove(),60000)};document.body.appendChild(fr)}
+/* ---------- الإخراج: طباعة الصفحة نفسها PDF (نص حقيقي وخط البرنامج، زي نماذجك الأصلية) ---------- */
+const FONT_HREF='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
+const PREVIEW=()=>!!window.__preview; /* المعاينة جوه Claude ما بتسمحش بالطباعة، فبتنزّل ملف للطباعة */
+const pageDoc=(html,title,auto)=>'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title||'نموذج')+'</title>'
+  +'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="'+FONT_HREF+'">'
+  +'<style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}@media screen{body{background:#e9eaec;padding:16px 0}.nmd{margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.15)}}'+N().CSS+'</style></head><body>'+html
+  +(auto?'<script>addEventListener("load",function(){var go=function(){setTimeout(function(){try{print()}catch(e){}},350)};(document.fonts&&document.fonts.ready?document.fonts.ready.then(go):go())})<\/script>':'')+'</body></html>';
+const dataUrl=async u=>{try{const b=await (await fetch(u)).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(u);f.readAsDataURL(b)})}catch(e){return u}};
+let IMG=null;async function imgs(){if(!IMG)IMG={logo:await dataUrl('logo.png'),mark:await dataUrl('nm-mark.png')};return IMG}
+function printHtml(html,title){return new Promise(ok=>{const fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:0;height:0;border:0;left:0;bottom:0';fr.setAttribute('aria-hidden','true');
+  const t0=document.title;fr.onload=async()=>{try{const d=fr.contentDocument;try{await d.fonts.ready}catch(e){}for(const im of d.images)try{await im.decode()}catch(e){}
+      document.title=title||t0;fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}finally{setTimeout(()=>{document.title=t0},1500);setTimeout(()=>fr.remove(),60000);ok()}};
+  fr.srcdoc=pageDoc(html.replace(/src="(logo\.png|nm-mark\.png)"/g,(m,f)=>'src="'+new URL(f,document.baseURI).href+'"'),title,false);document.body.appendChild(fr)})}
 let DL=null;const dl=async()=>{if(DL)return DL;try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}return DL};
 async function save(name,blob){const d=await dl();if(d)return d.save({filename:name,data:blob});if(window.__save)return window.__save(name,blob);throw new Error('no download')}
-const fname=(k,d,no)=>[N().KINDS[k].file,N().summary(k,d).name,no].filter(has).join(' - ').replace(/[\\/:*?"<>|]+/g,'-')+'.pdf';
+/* ملف HTML مستقل (اللوجو جواه) بيفتح الطباعة لوحده: بينفع على أي جهاز، والآيفون من «مشاركة ← طباعة» */
+async function saveHtml(html,name){const I=await imgs();const h=html.replace(/src="logo\.png"/g,'src="'+I.logo+'"').replace(/src="nm-mark\.png"/g,'src="'+I.mark+'"');
+  await save(name+'.html',new Blob([pageDoc(h,name,true)],{type:'text/html;charset=utf-8'}))}
+/* الطريقة الأساسية: الطباعة (حفظ كـ PDF)، وفي المعاينة ملف للطباعة */
+async function output(html,name,msg){
+  if(PREVIEW()){await saveHtml(html,name);if(msg)msg.textContent+=' اتنزل ملف النموذج: افتحه في المتصفح وهيفتح الطباعة لوحده، واختار «حفظ كـ PDF».';return}
+  await printHtml(html,name);if(msg)msg.textContent+=' اختار «حفظ كـ PDF» في شباك الطباعة.'}
+const fname=(k,d,no)=>[N().KINDS[k].file,N().summary(k,d).name,no].filter(has).join(' - ').replace(/[\\/:*?"<>|]+/g,'-');
 
 /* ---------- الواجهة ---------- */
 function modal(inner){const d=document.createElement('dialog');d.className='pv-dlg nm-dlg';d.innerHTML='<div class="pv-in">'+inner+'</div>';document.body.appendChild(d);
@@ -84,8 +73,9 @@ function vNew(){
   if(kind!=='TR'){
     h+='<fieldset><legend>تقرير سمة'+(kind==='DP'?' والصفقة':'')+'</legend><div class="nm-row">'
       +'<label class="nm-up"><input type="file" accept="application/pdf,.pdf" data-a="simah"><span>اقرأ تقرير سمة (PDF)</span></label>'
+      +'<label class="nm-up"><input type="file" accept="application/pdf,.pdf" data-a="salary"><span>اقرأ تعريف الراتب (PDF)</span></label>'
       +(kind==='DP'?'<label class="nm-f"><span>اختار من صفقات متابعة المشاريع</span><select data-a="deal"><option value="">—</option>'+deals().map(u=>opt(u.id,u.label,'')).join('')+'</select></label>':'')
-      +'</div><p class="small nm-sm" role="status">التقرير بيتقري على جهازك بس وما بيتبعتش لأي مكان. لو التقرير صورة ممسوحة، اكتب الالتزامات باليد.</p></fieldset>';
+      +'</div><p class="small nm-sm" role="status">التقرير وتعريف الراتب بيتقروا على جهازك بس وما بيتبعتوش لأي مكان. لو الملف صورة ممسوحة، اكتب البيانات باليد.</p></fieldset>';
     h+='<fieldset><legend>'+(kind==='DP'?'بيانات العميل والعقار':'بيانات العميل')+'</legend><div class="nm-row">'+fld('client','اسم العميل')+fld('nid','رقم الهوية',{num:1})+fld('employer','جهة العمل')
       +fld('salary',kind==='DP'?'صافي الراتب':'إجمالي الراتب',{num:1})+fld('score','التقييم الائتماني',{num:1})+fld('band','درجة التقييم',{list:'nm-bands'})
       +(kind==='ES'?fld('rep_date','تاريخ التقرير الائتماني',{type:'date'}):fld('liab_txt','الالتزامات الائتمانية القائمة',{ph:'لا يوجد'})+fld('ptype','نوع العقار')+fld('deed','رقم الصك',{num:1})+fld('loc','الموقع'))+'</div>'+BANDS+'</fieldset>';}
@@ -120,7 +110,7 @@ function vNew(){
     +fld('hint','ملاحظات تحب تضيفها للطلب (اختياري)',{wide:1})+'<div class="nm-row"><button type="button" data-a="copy">انسخ طلب الصياغة</button><span class="small nm-cm" role="status"></span></div>'
     +'<label class="nm-f w"><span>الصق الرد هنا</span><textarea data-a="reply" rows="5" placeholder="[الضمانات] ... [التوصية] ..."></textarea></label><div class="nm-row"><button type="button" data-a="fill">املأ الخانات</button></div></details>';
   h+='</div><div class="nm-side"><div class="nm-paper" aria-label="معاينة النموذج">'+docHtml(kind,D,{draft:true})+'</div></div></div>';
-  h+='<div class="nm-act"><button type="button" class="pri" data-a="issue">إصدار وتنزيل PDF</button><button type="button" data-a="dpdf">تنزيل مسودة</button><button type="button" data-a="reset">نموذج جديد فاضي</button><span class="small nm-msg" role="status" aria-live="polite"></span></div>';
+  h+='<div class="nm-act"><button type="button" class="pri" data-a="issue">إصدار وطباعة PDF</button><button type="button" data-a="dpdf">طباعة مسودة</button><button type="button" data-a="reset">نموذج جديد فاضي</button><span class="small nm-msg" role="status" aria-live="polite"></span></div>';
   return h}
 function purposeSel(key){return '<div class="nm-row"><label class="nm-f w"><span>صيغ جاهزة</span><select data-a="pur" data-l="'+key+'"><option value="">— اختار صيغة —</option>'+N().LIB[key].map((p,i)=>opt(i,p.replace(/\*\*/g,''),'')).join('')+'</select></label></div>'}
 function rowsTable(k,cols){const R=D[k]||[];return '<div class="scroll"><table class="nm-rt"><thead><tr>'+cols.map(c=>'<th>'+esc(c[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'
@@ -143,7 +133,7 @@ function vLog(){
   h+='<div class="panel scroll"><table class="pv-t nm-log"><thead><tr><th>الرقم</th><th>النموذج</th><th>التاريخ</th><th>العميل أو مقدم الطلب</th><th class="num">المبلغ</th><th>الفرع</th><th>أصدره</th><th>الحالة</th><th></th></tr></thead><tbody>'
     +R.map(f=>'<tr data-id="'+esc(f.id)+'"'+(f.status==='cancelled'?' class="nm-cx"':'')+'><th class="name" dir="ltr">'+esc(f.no)+'</th><td>'+esc(K[f.kind]?K[f.kind].name:f.kind)+'</td><td>'+esc(N().dmy(f.form_date||f.created_at))+'</td><td>'+esc(f.party||'—')+'</td><td class="num">'+N().money(f.amount)+'</td><td>'+esc(brn(f.branch))+'</td><td>'+esc(f.created_by_name||'—')+'</td>'
       +'<td>'+(f.status==='cancelled'?'<span class="nm-bx">ملغي</span>'+(f.cancel_reason?'<small>'+esc(f.cancel_reason)+'</small>':''):'ساري')+'</td>'
-      +'<td class="nm-ac"><button type="button" class="x" data-a="lpdf">PDF</button><button type="button" class="x" data-a="lprint">طباعة</button>'
+      +'<td class="nm-ac"><button type="button" class="x" data-a="lprint">طباعة PDF</button><button type="button" class="x" data-a="lhtml">ملف للطباعة</button>'
       +(f.kind!=='TR'&&f.status==='issued'?'<button type="button" class="x" data-a="ltr">طلب تحويل</button>':'')
       +(f.status==='issued'&&(own()||f.created_by===me().id)?'<button type="button" class="x del" data-a="lcx">إلغاء</button>':'')+'</td></tr>').join('')+'</tbody></table></div>';
   return h}
@@ -207,6 +197,18 @@ async function readSimah(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!
   catch(e){console.error('simah',e);m.textContent='ما قدرتش أقرا الملف ده. اتأكد إنه PDF من سمة، أو اكتب البيانات باليد.'}
   finally{inp.value=''}}
 
+/* تعريف الراتب */
+async function readSal(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!f)return;m.textContent='بقرا تعريف الراتب…';
+  try{if(!window.SIMAH||!window.SIMAH.readSalary)throw new Error('no parser');const r=await window.SIMAH.readSalary(f);const M=N().money;
+    if(r.scanned){m.textContent='تعريف الراتب ده صورة ممسوحة ومفيهوش نص، اكتب جهة العمل والراتب باليد.';return}
+    const want=kind==='DP'?'net':'gross',v=r[want]!=null?r[want]:(r.gross!=null?r.gross:r.net);
+    if(r.employer)D.employer=r.employer;if(v!=null)D.salary=String(v);
+    const F=r.found||{},lab={gross:'الإجمالي',net:'الصافي',basic:'الأساسي',housing:'السكن',transport:'النقل',other:'بدلات أخرى',gosi:'التأمينات'};
+    const parts=Object.keys(lab).filter(k=>F[k]!=null).map(k=>lab[k]+' '+M(F[k]));
+    redraw();$('.nm-sm').textContent=(r.employer||v!=null?'من تعريف الراتب: '+[r.employer?'جهة العمل '+r.employer:'',v!=null?(want==='net'?'صافي الراتب ':'إجمالي الراتب ')+M(v)+(want==='net'&&r.netCalc?' (الأساسي + البدلات − التأمينات)':'')+(r[want]==null?' (ما لقيتش '+(want==='net'?'الصافي':'الإجمالي')+'، حطيت '+(want==='net'?'الإجمالي':'الصافي')+')':''):''].filter(Boolean).join('، ')+'.':'ما لقيتش جهة العمل ولا الراتب في الملف، اكتبهم باليد.')+(parts.length?' اللي في الملف: '+parts.join('، ')+'.':'')+' راجعهم قبل الإصدار.'}
+  catch(e){console.error('salary',e);m.textContent='ما قدرتش أقرا الملف ده. اكتب جهة العمل والراتب باليد.'}
+  finally{inp.value=''}}
+
 /* طلب الصياغة */
 async function copyPrompt(){const t=N().prompt(kind,D),m=$('.nm-cm');
   try{await navigator.clipboard.writeText(t);m.textContent='اتنسخ. الزقه في Claude وهات الرد.'}
@@ -221,13 +223,13 @@ function missing(){const m=[];const req=kind==='TR'?[['requester','اسم مقد
   for(const [k,l] of req)if(!has(D[k]))m.push(l);
   if(kind==='TR'){const A=cfg().accounts;if(!A.find(a=>a.k===D.from)||!A.find(a=>a.k===D.to))m.push('الحسابين');else if(D.from===D.to)m.push('حساب مختلف للتحويل')}
   return m}
-const braces=()=>JSON.stringify([D.purpose,D.guar,D.rec]).match(/\{[^}]+\}/g)||[];
+const braces=()=>docHtml(kind,D,{}).replace(/<style[\s\S]*?<\/style>/g,'').replace(/<[^>]+>/g,' ').match(/\{[^{}<>]+\}/g)||[];
 async function issue(btn){const msg=$('.nm-msg'),miss=missing();
   if(miss.length){msg.textContent='ناقص: '+miss.join('، ')+'.';return}
-  const b=braces(),K=N().KINDS[kind],br=(cfg().branches.find(x=>x.k===D.branch)||{}).name||'';
+  const b=braces();if(b.length){msg.textContent='لسه فيه خانات بين {} ما اتملتش: '+[...new Set(b)].join('، ')+'. املاها أو امسحها قبل الإصدار.';return}
+  const K=N().KINDS[kind],br=(cfg().branches.find(x=>x.k===D.branch)||{}).name||'';
   const d=modal('<h3>إصدار '+esc(K.name)+'</h3><p>هيتحجز رقم جديد للنموذج ده من التسلسل، ومش هيتمسح بعد كده. لو فيه غلط بعد الإصدار، ألغيه من السجل وطلّع غيره.</p>'
     +'<ul class="small"><li>الفرع: '+esc(br)+'</li><li>'+esc(N().summary(kind,D).name)+' · '+N().money(N().summary(kind,D).amount)+' ريال</li></ul>'
-    +(b.length?'<p class="nm-warn">لسه فيه خانات بين {} ما اتملتش: '+esc([...new Set(b)].join('، '))+'</p>':'')
     +'<div class="tools"><button type="button" class="pri" data-a="y">إصدار</button><button type="button" data-a="n">رجوع</button></div>');
   d.addEventListener('click',async e=>{const a=e.target.dataset&&e.target.dataset.a;if(a==='n')d.close();if(a!=='y')return;e.target.disabled=true;d.close();
     btn.disabled=true;msg.textContent='بحجز الرقم…';
@@ -235,18 +237,18 @@ async function issue(btn){const msg=$('.nm-msg'),miss=missing();
       const s=N().summary(kind,D);
       const {data,error}=await C.sb.rpc('form_issue',{p_kind:kind,p_branch:D.branch||'',p_date:D.date||null,p_party:s.name,p_amount:s.amount,p_data:{d:D,cfg:snap}});
       if(error||!data)throw error||new Error('no row');const row=Array.isArray(data)?data[0]:data;
-      FORMS.unshift(row);msg.textContent='اتصدر برقم '+row.no+'، بجهّز الملف…';
-      try{await save(fname(kind,D,row.no),await buildPdf(docHtml(kind,D,{no:row.no,cfg:snap}),K.title+' '+row.no));msg.textContent='اتصدر برقم '+row.no+' واتنزل الملف.'}
-      catch(e2){console.error(e2);msg.textContent='اتصدر برقم '+row.no+'، بس الملف ما اتنزلش. نزّله من السجل.'}
-      try{localStorage.removeItem(DKEY(kind))}catch(_){}D=blank(kind);setTimeout(()=>{if(view==='new')go('log')},1600)}
+      FORMS.unshift(row);msg.textContent='اتصدر برقم '+row.no+'.';
+      try{await output(docHtml(kind,D,{no:row.no,cfg:snap}),fname(kind,D,row.no),msg)}
+      catch(e2){console.error(e2);msg.textContent='اتصدر برقم '+row.no+'، بس الملف ما طلعش. اطبعه من السجل.'}
+      try{localStorage.removeItem(DKEY(kind))}catch(_){}D=blank(kind);setTimeout(()=>{if(view==='new')go('log')},4000)}
     catch(e3){console.error('issue',e3);msg.textContent='ما اتصدرش: '+((e3&&e3.message)||'جرّب تاني')}
     finally{btn.disabled=false}})}
-async function draftPdf(btn){const msg=$('.nm-msg');btn.disabled=true;msg.textContent='بجهّز المسودة…';
-  try{await save(fname(kind,D,'مسودة'),await buildPdf(docHtml(kind,D,{draft:true}),'مسودة'));msg.textContent='اتنزلت المسودة (من غير رقم).'}catch(e){console.error(e);msg.textContent='ما قدرتش أجهز الملف.'}finally{btn.disabled=false}}
+async function draftPdf(btn){const msg=$('.nm-msg');btn.disabled=true;msg.textContent='مسودة من غير رقم.';
+  try{await output(docHtml(kind,D,{draft:true}),fname(kind,D,'مسودة'),msg)}catch(e){console.error(e);msg.textContent='ما قدرتش أجهز المسودة.'}finally{btn.disabled=false}}
 const rowDoc=f=>{const x=f.data||{};return docHtml(f.kind,x.d||{},{no:f.no,cfg:x.cfg&&x.cfg.people?Object.assign({branches:[],accounts:[]},x.cfg):cfg(),cancelled:f.status==='cancelled'})};
 async function logAct(a,tr,btn){const f=FORMS.find(x=>x.id===tr.dataset.id);if(!f)return;const K=N().KINDS[f.kind];
-  if(a==='lprint')return printHtml(rowDoc(f),K.title+' '+f.no);
-  if(a==='lpdf'){const l=btn.textContent;btn.disabled=true;btn.textContent='…';try{await save(fname(f.kind,(f.data||{}).d||{},f.no),await buildPdf(rowDoc(f),K.title+' '+f.no));btn.textContent='اتنزل'}catch(e){btn.textContent='ما اتنزلش'}finally{btn.disabled=false;setTimeout(()=>{btn.textContent=l},2500)}return}
+  if(a==='lprint'){if(PREVIEW())return saveHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));return printHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no))}
+  if(a==='lhtml'){const l=btn.textContent;btn.disabled=true;try{await saveHtml(rowDoc(f),fname(f.kind,(f.data||{}).d||{},f.no));btn.textContent='اتنزل'}catch(e){btn.textContent='ما اتنزلش'}finally{btn.disabled=false;setTimeout(()=>{btn.textContent=l},2500)}return}
   if(a==='ltr'){kind='TR';const dd=(f.data||{}).d||{};D=blank('TR');D.link=f.no;D.amount=String(f.amount||'');
     D.purpose=f.kind==='DP'?N().fill(N().LIB.p_tr[0],{'الدفعة الأولى':N().money(dd.dp),'الضريبة':N().money(dd.tax),'اسم العميل':f.party}):N().fill(N().LIB.p_tr[1],{'اسم العميل':f.party,'رقم النموذج':f.no});go('new');return}
   if(a==='lcx'){const d=modal('<h3>إلغاء '+esc(f.no)+'</h3><p>الرقم هيفضل في السجل بحالة «ملغي»، ومش هيتعاد استخدامه.</p><label class="nm-f w"><span>السبب</span><input data-r="1"></label><div class="tools"><button type="button" class="del" data-a="y">إلغاء النموذج</button><button type="button" data-a="n">رجوع</button></div>');
@@ -265,6 +267,7 @@ function wire(){
     if(t.dataset.k==='decision'||t.dataset.k==='branch'&&kind==='TR'){D[t.dataset.k]=t.value;redraw();return}
     if(t.dataset.lf&&t.tagName==='SELECT')return;
     if(a==='simah')return readSimah(t);
+    if(a==='salary')return readSal(t);
     if(a==='deal'&&t.value)return pickDeal(t.value);
     if(a==='pur'&&t.value!==''){D.purpose=N().LIB[t.dataset.l][+t.value];redraw();return}
     if(a==='gadd'&&t.value!==''){const L=N().LIB[kind==='ES'?'g_es':'g_dp'];D.guar=D.guar||[];D.gshort=D.gshort||[];
@@ -306,6 +309,6 @@ window.NM={can,
       await Promise.all([loadCfg(),loadForms(),watchPm().catch(()=>{})]);D=loadDraft(kind)||blank(kind)}
     else if(view==='log')await loadForms();
     draw()},
-  _t:{docHtml,buildPdf,missing:()=>missing(),get D(){return D},set D(v){D=v},get kind(){return kind},set kind(v){kind=v},cfg,FORMS:()=>FORMS}};
+  _t:{docHtml,pageDoc,missing:()=>missing(),get D(){return D},set D(v){D=v},get kind(){return kind},set kind(v){kind=v},cfg,FORMS:()=>FORMS}};
 if(window.__mcCtx){window.NM.mount(window.__mcCtx);if(/^#forms/.test(location.hash))try{dispatchEvent(new HashChangeEvent('hashchange'))}catch(e){}}
 })();

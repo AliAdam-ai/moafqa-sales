@@ -4,7 +4,8 @@
 'use strict';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* **كلمة** بتطلع عريض في النموذج */
-const md=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const bidi=h=>h.replace(/(?:[A-Z]{2,}(?:-[A-Z0-9]+)+|\d{1,4}(?:[-\/]\d{1,4}){1,2})/g,m=>'<bdi dir="ltr">'+m+'</bdi>');
+const md=s=>bidi(esc(s)).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 const n0=v=>{if(typeof v==='number')return isFinite(v)?v:0;const x=+String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,\s٬]/g,'').replace('٫','.');return isFinite(x)?x:0};
 const has=v=>v!=null&&String(v).trim()!=='';
 const money=(v,dec)=>{const x=n0(v);const d=dec===2?2:(Math.abs(x%1)>0.0001?2:0);return x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
@@ -93,14 +94,14 @@ function summary(kind,d){
   return {name:d.client||'',amount:n0(d.amount),label:''}}
 
 /* ---------- شكل النموذج ---------- */
-const card=(label,val,o)=>{o=o||{};return '<div class="nmd-c'+(o.hi?' hi':'')+(o.w?' w'+o.w:'')+'"><span class="l">'+esc(label)+' /</span><span class="v'+(o.ltr?' ltr':'')+'">'+(has(val)?(o.raw?val:esc(val)):'<i class="e">—</i>')+'</span>'+(o.u?'<span class="u">'+esc(o.u)+'</span>':'')+'</div>'};
+const card=(label,val,o)=>{o=o||{};return '<div class="nmd-c'+(o.hi?' hi':'')+(o.w?' w'+o.w:'')+'"><span class="l">'+esc(label)+' /</span><span class="vr"><span class="v'+(o.ltr?' ltr':'')+'">'+(has(val)?(o.raw?val:bidi(esc(val))):'<i class="e">—</i>')+'</span>'+(o.u?'<span class="u">'+esc(o.u)+'</span>':'')+'</span></div>'};
 /* الكروت في جدول (مش grid) عشان الترتيب من اليمين يطلع صح في كل برامج الـ PDF */
 function grid(cols,cells){let h='<table class="nmd-gt c'+cols+'"><colgroup>'+'<col>'.repeat(cols)+'</colgroup>';
   for(let i=0;i<cells.length;i+=cols){h+='<tr>'+cells.slice(i,i+cols).map(c=>'<td>'+c+'</td>').join('')+'</tr>'}return h+'</table>'}
 const sec=(n,t)=>'<div class="nmd-s"><span class="n">'+n+'</span><h2>'+esc(t)+'</h2><span class="ln"></span></div>';
 const note=t=>has(t)?'<div class="nmd-note">'+md(t)+'</div>':'';
 const glist=a=>{a=(a||[]).filter(has);return a.length?'<ol class="nmd-g">'+a.map((x,i)=>'<li><span class="k">'+(i+1)+'</span><span>'+md(x)+'</span></li>').join('')+'</ol>':'<p class="nmd-empty">لا يوجد</p>'};
-const ibanBox=s=>{const c=String(s||'').replace(/\s+/g,'').toUpperCase();if(!c)return '<i class="e">—</i>';
+const ibanBox=s=>{const c=String(s||'').replace(/\s+/g,'').toUpperCase()||'                        ';
   const g=c.match(/.{1,4}/g)||[];return '<span class="ib" dir="ltr">'+g.map(x=>'<span class="gp">'+x.split('').map(ch=>'<b>'+esc(ch)+'</b>').join('')+'</span>').join('')+'</span>'};
 const scoreTxt=d=>has(d.score)?esc(d.score)+(has(d.band)?' ('+esc(d.band)+')':''):'';
 function fill(t,vals){return String(t||'').replace(/\{([^}]+)\}/g,(m,k)=>has(vals[k])?vals[k]:m)}
@@ -160,11 +161,11 @@ function body(kind,d,cfg,meta){
     +(meta.cancelled?'<div class="st">ملغي</div>':meta.draft?'<div class="st dr">مسودة</div>':'')+'</div>'}
 
 /* مقاس A4 = 794×1123 بكسل */
-const CSS=`.nmd{position:relative;width:794px;min-height:1123px;box-sizing:border-box;padding:28px 46px 58px;background:#fff;color:#1f2328;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:13.5px;line-height:1.55;overflow:hidden;text-align:right;direction:rtl}
-.nmd *{box-sizing:border-box}.nmd .in{position:relative;z-index:1}
+const CSS=`.nmd{position:relative;width:794px;min-height:1122px;box-sizing:border-box;padding:24px 46px 12px;display:flex;flex-direction:column;background:#fff;color:#1f2328;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:13.5px;line-height:1.55;overflow:hidden;text-align:right;direction:rtl}
+.nmd *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.nmd .in{position:relative;z-index:1;flex:1 0 auto}.nmd bdi{unicode-bidi:isolate}
 .nmd .wm{position:absolute;z-index:0;left:50%;top:50%;width:470px;transform:translate(-50%,-44%);opacity:.055;pointer-events:none}
 .nmd-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #ad823a;padding-bottom:8px;margin-bottom:10px}
-.nmd-h .lg{height:64px;width:auto;display:block}
+.nmd-h .lg{height:60px;width:auto;display:block}
 .nmd-h .meta{text-align:left;font-size:12.5px;line-height:1.75;white-space:nowrap}.nmd-h .meta p{margin:0}.nmd-h .meta span{margin-left:6px}
 .nmd-h .meta span{color:#6b7178}.nmd-h .meta b{font-weight:700;color:#1f2328;letter-spacing:.2px}
 .nmd-t{font-size:24px;font-weight:700;text-align:center;margin:0 0 2px;line-height:1.35}
@@ -173,11 +174,11 @@ const CSS=`.nmd{position:relative;width:794px;min-height:1123px;box-sizing:borde
 .nmd-s .n{flex:none;width:25px;height:25px;border-radius:50%;background:#1f2328;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
 .nmd-s h2{margin:0;font-size:17.5px;font-weight:700;white-space:nowrap}.nmd-s .ln{flex:1;height:1px;background:#cfd3d7}
 .nmd-gt{width:calc(100% + 20px);margin:-6px -10px;border-collapse:separate;border-spacing:10px 6px;table-layout:fixed}.nmd-gt td{padding:0;vertical-align:top}
-.nmd-c{position:relative;border:1.4px solid #d8dbdf;border-radius:8px;padding:5px 12px 6px;height:51px;background:#fff;overflow:hidden}
+.nmd-c{position:relative;border:1.4px solid #d8dbdf;border-radius:8px;padding:5px 12px 6px;min-height:51px;height:100%;background:#fff}
 .nmd-c.w2{height:auto;min-height:54px;margin-top:6px}
-.nmd-c .l{display:block;font-size:11.5px;font-weight:700;color:#2a2f35;line-height:1.5}.nmd-c .v{display:block;font-size:15px;font-weight:700;line-height:1.45;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmd-c .l{display:block;font-size:11.5px;font-weight:700;color:#2a2f35;line-height:1.5}.nmd-c .vr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:1px}.nmd-c .v{display:block;font-size:15px;font-weight:700;line-height:1.45;min-width:0;overflow-wrap:anywhere}
 .nmd-c.w2 .v{white-space:normal}
-.nmd-c .v.ltr{direction:ltr;text-align:right}.nmd-c .u{position:absolute;left:12px;bottom:7px;font-size:11px;color:#9aa0a6;font-weight:400}
+.nmd-c .v.ltr{direction:ltr;text-align:right;unicode-bidi:isolate}.nmd-c .u{flex:none;font-size:11px;color:#9aa0a6;font-weight:400;white-space:nowrap}
 .nmd-c.hi{background:#f7f3ea;border-color:#c7a869}.nmd-c.hi .l{color:#ad823a}
 .nmd .e{color:#b9bec4;font-style:normal;font-weight:400}
 .nmd-note{background:#f6f4ef;border-right:4px solid #ad823a;border-radius:6px;padding:7px 14px;margin:8px 0 0;font-size:13.5px;line-height:1.7}
@@ -195,13 +196,17 @@ const CSS=`.nmd{position:relative;width:794px;min-height:1123px;box-sizing:borde
 .nmd .gd{color:#ad823a;font-weight:700}
 .nmd-acc{border:1.4px solid #d8dbdf;border-radius:8px;padding:7px 14px;margin-bottom:9px}.nmd-acc p{margin:3px 0}
 .nmd-acc .l{display:inline-block;font-size:11.5px;font-weight:700;color:#2a2f35;min-width:84px;margin-left:6px}
-.nmd .ib{display:inline-block;direction:ltr;white-space:nowrap;unicode-bidi:isolate}.nmd .ib .gp{display:inline-block;margin-right:8px}.nmd .ib b{display:inline-block;width:17px;height:21px;line-height:19px;margin-right:2px;border:1px solid #cfd3d7;border-radius:3px;text-align:center;font-size:11.5px;font-weight:600}
-.nmd-f{position:absolute;left:46px;right:46px;bottom:16px;z-index:1;padding-top:8px;border-top:1px solid #dcdfe2;display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:#7a8087;flex-wrap:wrap}
+.nmd .ib{display:inline-block;direction:ltr;white-space:nowrap;unicode-bidi:isolate}.nmd .ib .gp{display:inline-block;margin-right:8px}.nmd .ib b{display:inline-block;width:17px;height:21px;line-height:19px;vertical-align:middle;margin-right:2px;border:1px solid #cfd3d7;border-radius:3px;text-align:center;font-size:11.5px;font-weight:600}
+.nmd-f{position:relative;z-index:1;margin-top:10px;padding-top:6px;border-top:1px solid #dcdfe2;display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:#7a8087;flex-wrap:wrap}
 .nmd-f b{color:#ad823a;font-weight:700}
 
 .nmd .st{position:absolute;z-index:2;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-24deg);font-size:120px;font-weight:700;color:rgba(200,30,30,.16);border:8px solid rgba(200,30,30,.16);border-radius:18px;padding:0 40px;pointer-events:none}
 .nmd.k1 .nmd-s{margin:6px 0 5px}.nmd.k1 .nmd-c{height:47px;padding-top:3px}.nmd.k1 .nmd-tb td{padding:2px 12px}.nmd.k1 .nmd-note{padding:5px 14px;margin-top:6px}.nmd.k1 .nmd-ap td{height:54px}.nmd.k1 .nmd-h .lg{height:54px}
 .nmd.k2{font-size:12.5px}.nmd.k2 .nmd-tb{font-size:12px}.nmd.k2 .nmd-c .v{font-size:14px}.nmd.k2 .nmd-note,.nmd.k2 .nmd-g li{font-size:12.5px;line-height:1.55}.nmd.k2 .nmd-t{font-size:22px}
+.nmd-f span{white-space:nowrap}
+.nmd-g li>span:last-child{flex:1;min-width:0}
+.nmd tr,.nmd-g li,.nmd-c,.nmd-ap,.nmd-acc,.nmd-note{break-inside:avoid;page-break-inside:avoid}.nmd-s{break-after:avoid;page-break-after:avoid}
+@media print{.nmd{min-height:296mm;width:210mm}}
 .nmd .st.dr{color:rgba(120,120,120,.12);border-color:rgba(120,120,120,.12);font-size:110px}`;
 
 /* ---------- طلب الصياغة اللي بيتلزق في Claude، والرد بصيغة ثابتة ---------- */

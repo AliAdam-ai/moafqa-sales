@@ -1,5 +1,6 @@
 -- تبويب «النماذج» (31 ديسمبر 2026): السداد المبكر لالتزامات العميل، وسداد الدفعة الأولى، وطلب تحويل مبلغ مالي.
 -- كل نموذج له تسلسل لوحده على مستوى المؤسسة كلها (كل الفروع)، وبيبدأ من 0001 أول كل سنة: MQ-ES-2027-0001 و MQ-DP-2027-0001 و MQ-TR-2027-0001.
+-- الترقيم بيبدأ من سنة 2027 (أي نموذج يطلع قبل 1 يناير 2027 بياخد رقم 2027 برضه).
 -- الرقم بيتحجز من قاعدة البيانات نفسها (form_issue) فمستحيل يتكرر حتى لو اتنين طلّعوا في نفس اللحظة، والنموذج الملغي بيفضل في السجل برقمه.
 -- الصلاحية: صاحب البرنامج دايمًا، وأي حد تاني صاحب البرنامج يفتحهاله من صفحة المستخدمين (see_forms).
 -- الملف ده بيضيف بس: عمود جديد مقفول افتراضيًا، وجداول ودوال جديدة، وصلاحية see_forms في admin_set_perm.
@@ -69,7 +70,7 @@ revoke all on public.forms_set from anon;
 -- إصدار نموذج: بيحجز الرقم الجاي للنوع ده في السنة دي (بتوقيت الرياض) ويسجّل النموذج
 create or replace function public.form_issue(p_kind text, p_branch text, p_date date, p_party text, p_amount numeric, p_data jsonb)
 returns public.forms language plpgsql security definer set search_path to 'public' as $$
-declare y int := extract(year from (now() at time zone 'Asia/Riyadh'))::int; n int; r public.forms; nm text;
+declare y int := greatest(2027, extract(year from (now() at time zone 'Asia/Riyadh'))::int); n int; r public.forms; nm text;
 begin
   if not public.can_forms() then raise exception 'غير مسموح'; end if;
   if p_kind not in ('ES','DP','TR') then raise exception 'نوع نموذج غير صحيح'; end if;
