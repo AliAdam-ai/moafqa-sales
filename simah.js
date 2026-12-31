@@ -141,17 +141,23 @@ function parse(pagesItems){
   if(r.reversed)r.warnings.push('أرقام التقرير كانت مقلوبة في الملف واتعدلت، راجع الجدول.');
   return r}
 
-/* تحميل pdf.js من البرنامج نفسه (vendor/pdfjs) وقراية الملف على الجهاز */
+/* pdf.js (4.10.38) من jsdelivr بنسخة ثابتة وبصمة (SRI)، والقراية بتحصل على الجهاز نفسه في الصفحة (من غير worker خارجي) */
+const PJ='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+const PJS=[['pdf.min.mjs','sha384-z/XbAtvhBXJoK+yvYimnFuTCF6/2wTCDSIFD09/HtIfwFtvDKOMdAe5Z3wOChkmW','pdfjsLib'],
+  ['pdf.worker.min.mjs','sha384-vbNBYP03jHFPlgtK4qSXtazEmGfmpTWlSsfq9OiU20MroW/Q9TbaEXiM7PpeWg+6','pdfjsWorker']];
 let PDFJS=null;
-async function pdfjs(base){if(PDFJS)return PDFJS;
-  const m=await import(new URL((base||'')+'vendor/pdfjs/pdf.min.js',document.baseURI).href);
-  m.GlobalWorkerOptions.workerSrc=new URL((base||'')+'vendor/pdfjs/pdf.worker.min.js',document.baseURI).href;return PDFJS=m}
+function modScript(f,sri,g){return new Promise((ok,no)=>{if(globalThis[g]&&Object.keys(globalThis[g]).length)return ok();
+  const s=document.createElement('script');s.type='module';s.src=PJ+f;s.integrity=sri;s.crossOrigin='anonymous';
+  s.onload=()=>globalThis[g]?ok():no(new Error('pdfjs '+g));s.onerror=()=>{s.remove();no(new Error('pdfjs load'))};document.head.appendChild(s)})}
+async function pdfjs(){if(PDFJS)return PDFJS;
+  for(const [f,sri,g] of PJS)await modScript(f,sri,g);
+  const m=globalThis.pdfjsLib;m.GlobalWorkerOptions.workerSrc=PJ+PJS[1][0];return PDFJS=m}
 async function itemsOf(data,lib){
   const doc=await lib.getDocument({data,verbosity:0,isEvalSupported:false,disableFontFace:true}).promise;
   const pages=[];for(let p=1;p<=Math.min(doc.numPages,40);p++){const pg=await doc.getPage(p);const t=await pg.getTextContent();
     pages.push(t.items.filter(i=>i.str).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width})))}
   try{doc.destroy()}catch(e){}return pages}
-async function readFile(file,base){const lib=await pdfjs(base);const buf=new Uint8Array(await file.arrayBuffer());return parse(await itemsOf(buf,lib))}
+async function readFile(file){const lib=await pdfjs();const buf=new Uint8Array(await file.arrayBuffer());return parse(await itemsOf(buf,lib))}
 
 const API={parse,lines,itemsOf,readFile};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.SIMAH=API;
