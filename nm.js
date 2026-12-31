@@ -169,10 +169,12 @@ function readSet(f){const g=n=>(f.elements[n]&&f.elements[n].value||'').trim(),c
 const VIEWS=[['new','نموذج جديد'],['log','سجل النماذج'],['set','الإعدادات']];
 function draw(){if(!root)return;ensureCss();
   const vs=VIEWS.filter(v=>v[0]!=='set'||own());if(!vs.some(v=>v[0]===view))view='new';
-  root.innerHTML='<section class="band"><div class="wrap nm"><nav class="pv-sub" aria-label="أقسام النماذج">'+vs.map(v=>'<a href="#forms-'+v[0]+'" class="'+(v[0]===view?'on':'')+'"'+(v[0]===view?' aria-current="page"':'')+'>'+v[1]+'</a>').join('')+'</nav><div class="nm-body">'
+  root.innerHTML='<section class="band"><div class="wrap nm"><nav class="pv-nav nm-nav" aria-label="أقسام النماذج">'+vs.map(v=>'<a href="#forms-'+v[0]+'" class="'+(v[0]===view?'on':'')+'"'+(v[0]===view?' aria-current="page"':'')+'>'+v[1]+'</a>').join('')+'</nav>'+(STACK.length?'<button type="button" class="nm-back" data-a="back"><span aria-hidden="true">→</span> رجوع</button>':'')+'<div class="nm-body">'
     +(view==='new'?vNew():view==='log'?vLog():vSet())+'</div></div></section>';
   fitPaper()}
-function go(v){view=v;try{history.replaceState(null,'','#forms-'+v)}catch(e){}draw();scrollTo(0,0)}
+let STACK=[];
+function go(v,back){if(v===view)return;if(!back)STACK.push(view);view=v;try{history.replaceState(null,'','#forms-'+v)}catch(e){}draw();scrollTo(0,0)}
+function goBack(){const v=STACK.pop();if(v)go(v,true)}
 function refresh(){/* المعاينة بس من غير ما نعيد رسم الخانات (عشان الكتابة ما تتقطعش) */
   clearTimeout(prevT);prevT=setTimeout(()=>{const p=$('.nm-paper');if(p){p.innerHTML=docHtml(kind,D,{draft:true});fitPaper()}
     const w=$$('.nm-words');if(w[0]){w[0].textContent=kind==='DP'?(N().n0(D.dp)+N().n0(D.tax)?'الإجمالي '+N().money(N().n0(D.dp)+N().n0(D.tax))+' ريال: '+N().words(N().n0(D.dp)+N().n0(D.tax)):''):has(D.amount)?N().words(D.amount,kind==='TR'?{cur:'ريال سعودي'}:{}):''}
@@ -271,9 +273,10 @@ function wire(){
         D.guar.push(N().fill(g.t,vals));D.gshort.push(g.short)}redraw();return}
     if(a==='link'){D.link=t.value;const f=FORMS.find(x=>x.no===t.value);if(f){const dd=(f.data||{}).d||{};D.amount=String(f.amount||'');
       D.purpose=f.kind==='DP'?N().fill(N().LIB.p_tr[0],{'الدفعة الأولى':N().money(dd.dp),'الضريبة':N().money(dd.tax),'اسم العميل':f.party}):N().fill(N().LIB.p_tr[1],{'اسم العميل':f.party,'رقم النموذج':f.no})}redraw()}});
-  root.addEventListener('click',e=>{const sv=e.target.closest('.pv-sub a[href^="#forms-"]');if(sv){e.preventDefault();const v=sv.getAttribute('href').slice(7);if(v==='log')loadForms().then(()=>go(v));else go(v);return}
+  root.addEventListener('click',e=>{const sv=e.target.closest('.nm-nav a[href^="#forms-"]');if(sv){e.preventDefault();const v=sv.getAttribute('href').slice(7);if(v==='log')loadForms().then(()=>go(v));else go(v);return}
     const b=e.target.closest('button,[data-kind]');if(!b||!root.contains(b))return;const a=b.dataset.a;
     if(b.dataset.kind){if(b.dataset.kind===kind)return;saveDraft();kind=b.dataset.kind;D=loadDraft(kind)||blank(kind);draw();return}
+    if(a==='back')return goBack();
     if(a==='radd'){(D[b.dataset.k]=D[b.dataset.k]||[]).push({});redraw();return}
     if(a==='rdel'){D[b.dataset.k].splice(+b.dataset.i,1);redraw();return}
     if(a==='gdel'){D.guar.splice(+b.dataset.i,1);(D.gshort||[]).splice(+b.dataset.i,1);redraw();return}

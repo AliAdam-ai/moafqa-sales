@@ -33,3 +33,6 @@
 .nm-lf{margin-bottom:10px}
 .nm-set fieldset{border:1px solid var(--line,#d9dcdf);border-radius:12px;padding:10px 14px;margin:0 0 12px}.nm-set legend{font-weight:700;padding:0 6px}
 .nm-set .nm-rt input{min-width:110px}
+.nm-nav{margin-bottom:12px}
+.nm-back{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 16px;margin:0 0 10px;border:1px solid var(--line,#cfd3d7);border-radius:999px;background:var(--card,#fff);color:var(--ink,#1f2328);font:inherit;font-weight:600;cursor:pointer}
+.nm-back:focus-visible{outline:2px solid var(--gold,#ad823a);outline-offset:2px}
