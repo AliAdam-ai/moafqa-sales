@@ -96,10 +96,17 @@ const opt=(v,l,sel)=>'<option value="'+esc(v)+'"'+(String(sel)===String(v)?' sel
 const fld=(k,label,o)=>{o=o||{};const v=D[k]??'';
   if(o.area)return '<label class="nm-f'+(o.wide?' w':'')+'"><span>'+esc(label)+'</span><textarea data-k="'+k+'" rows="'+(o.rows||3)+'">'+esc(v)+'</textarea></label>';
   return '<label class="nm-f'+(o.wide?' w':'')+'"><span>'+esc(label)+'</span><input data-k="'+k+'" type="'+(o.type||'text')+'"'+(o.num?' inputmode="decimal" dir="ltr"':'')+(o.list?' list="'+o.list+'"':'')+' value="'+esc(v)+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+'></label>'};
+/* مطابقة رقم الهوية: تقرير سمة = تعريف الراتب = خانة رقم الهوية (السداد المبكر والدفعة الأولى بس) */
+const dg=v=>String(v??'').replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-0x660).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-0x6F0).replace(/\D/g,'');
+function idErr(){if(kind==='TR')return '';const n=dg(D.nid),s=dg(D.sal_id),q=dg(D.simah&&D.simah.id);
+  if(q&&n&&q!==n)return 'رقم الهوية ('+n+') مش زي اللي في تقرير سمة ('+q+').';
+  if(s&&n&&s!==n)return 'رقم الهوية في تعريف الراتب ('+s+') مش زي رقم الهوية في تقرير سمة'+(q?'':' / خانة رقم الهوية')+' ('+n+'). مينفعش يتصدر النموذج لشخصين مختلفين.';
+  if(s&&n&&s===n)return '';return ''}
+const idOk=()=>{if(kind==='TR')return '';const n=dg(D.nid),s=dg(D.sal_id);return n&&s&&n===s?'رقم الهوية متطابق في تقرير سمة وتعريف الراتب ✓':''};
 const BANDS='<datalist id="nm-bands">'+['ممتاز','جيد','متوسط','منخفض','منخفض جداً'].map(b=>'<option value="'+b+'">').join('')+'</datalist>';
 
 function vNew(){
-  const c=cfg(),K=N().KINDS;let h='<div class="nm-kinds" role="radiogroup" aria-label="نوع النموذج">'+Object.values(K).map(x=>'<button type="button" role="radio" aria-checked="'+(x.code===kind)+'" class="nm-kind'+(x.code===kind?' on':'')+'" data-kind="'+x.code+'">'+esc(x.name)+'</button>').join('')+'</div>';
+  const c=cfg(),K=N().KINDS;let h='<div class="nm-kinds" role="radiogroup" aria-label="نوع النموذج">'+Object.values(K).map(x=>'<button type="button" role="radio" aria-checked="'+(x.code===kind)+'" class="nm-kind'+(x.code===kind?' on':'')+'" data-kind="'+x.code+'">'+esc(x.name)+'</button>').join('')+'<button type="button" class="nm-clear" data-a="reset" title="يمسح كل الخانات مرة واحدة"><span aria-hidden="true">⟲</span> تفريغ النموذج</button></div>';
   h+='<div class="nm-wrap"><div class="nm-form">';
   h+='<fieldset><legend>عام</legend><div class="nm-row"><label class="nm-f"><span>الفرع</span><select data-k="branch">'+c.branches.map(b=>opt(b.k,b.name,D.branch)).join('')+'</select></label>'+fld('date','تاريخ النموذج',{type:'date'})+'</div><p class="small nm-hint">الرقم بيتحجز لوحده لما تضغط «إصدار»، وكل نوع ليه تسلسل لوحده.</p></fieldset>';
   if(kind!=='TR'){
@@ -108,9 +115,9 @@ function vNew(){
       +'<label class="nm-up"><input type="file" accept="application/pdf,.pdf" data-a="salary"><span>اقرأ تعريف الراتب (PDF)</span></label>'
       +(kind==='DP'?'<label class="nm-f"><span>اختار من صفقات متابعة المشاريع</span><select data-a="deal"><option value="">—</option>'+deals().map(u=>opt(u.id,u.label,'')).join('')+'</select></label>':'')
       +'</div><p class="small nm-sm" role="status">التقرير وتعريف الراتب بيتقروا على جهازك بس وما بيتبعتوش لأي مكان. لو الملف صورة ممسوحة، اكتب البيانات باليد.</p></fieldset>';
-    h+='<fieldset><legend>'+(kind==='DP'?'بيانات العميل والعقار':'بيانات العميل')+'</legend><div class="nm-row">'+fld('client','اسم العميل')+fld('nid','رقم الهوية',{num:1})+fld('employer','جهة العمل')
+    h+='<fieldset><legend>'+(kind==='DP'?'بيانات العميل والعقار':'بيانات العميل')+'</legend><div class="nm-row">'+fld('client','اسم العميل')+fld('nid','رقم الهوية (من تقرير سمة)',{num:1})+fld('sal_id','رقم الهوية في تعريف الراتب',{num:1,ph:'بيتقري من التعريف، أو اكتبه باليد'})+fld('employer','جهة العمل')
       +fld('salary',kind==='DP'?'صافي الراتب':'إجمالي الراتب',{num:1})+fld('score','التقييم الائتماني',{num:1})+fld('band','درجة التقييم',{list:'nm-bands'})
-      +(kind==='ES'?fld('rep_date','تاريخ التقرير الائتماني',{type:'date'}):fld('liab_txt','الالتزامات الائتمانية القائمة',{ph:'لا يوجد'})+fld('ptype','نوع العقار')+fld('deed','رقم الصك',{num:1})+fld('loc','الموقع'))+'</div>'+BANDS+'</fieldset>';}
+      +(kind==='ES'?fld('rep_date','تاريخ التقرير الائتماني',{type:'date'}):fld('liab_txt','الالتزامات الائتمانية القائمة',{ph:'لا يوجد'})+fld('ptype','نوع العقار')+fld('deed','رقم الصك',{num:1})+fld('loc','الموقع'))+'</div><p class="small nm-idw'+(idErr()?' nm-warn':'')+'" role="status">'+esc(idErr()||idOk())+'</p>'+BANDS+'</fieldset>';}
   if(kind==='ES'){
     h+='<fieldset><legend>السداد المطلوب اعتماده</legend><div class="nm-row">'+fld('amount','المبلغ (ريال)',{num:1})+fld('back_date','تاريخ استحقاق الاسترداد',{type:'date'})+'<p class="nm-words">'+(has(D.amount)?esc(N().words(D.amount)):'')+'</p></div>'
       +purposeSel('p_es')+fld('purpose','الغرض (السطر اللي تحت المبلغ)',{area:1,rows:2,wide:1})+'</fieldset>';
@@ -142,7 +149,7 @@ function vNew(){
     +fld('hint','ملاحظات تحب تضيفها للطلب (اختياري)',{wide:1})+'<div class="nm-row"><button type="button" data-a="copy">انسخ طلب الصياغة</button><span class="small nm-cm" role="status"></span></div>'
     +'<label class="nm-f w"><span>الصق الرد هنا</span><textarea data-a="reply" rows="5" placeholder="[الضمانات] ... [التوصية] ..."></textarea></label><div class="nm-row"><button type="button" data-a="fill">املأ الخانات</button></div></details>';
   h+='</div><div class="nm-side"><div class="nm-paper" aria-label="معاينة النموذج">'+docHtml(kind,D,{draft:true})+'</div></div></div>';
-  h+='<div class="nm-act"><button type="button" class="pri" data-a="issue">إصدار وتنزيل PDF</button><button type="button" data-a="dpdf">تنزيل مسودة PDF</button><button type="button" data-a="reset">نموذج جديد فاضي</button><span class="small nm-msg" role="status" aria-live="polite"></span></div>';
+  h+='<div class="nm-act"><button type="button" class="pri" data-a="issue">إصدار وتنزيل PDF</button><button type="button" data-a="dpdf">تنزيل مسودة PDF</button><span class="small nm-msg" role="status" aria-live="polite"></span></div>';
   return h}
 function purposeSel(key){return '<div class="nm-row"><label class="nm-f w"><span>صيغ جاهزة</span><select data-a="pur" data-l="'+key+'"><option value="">— اختار صيغة —</option>'+N().LIB[key].map((p,i)=>opt(i,p.replace(/\*\*/g,''),'')).join('')+'</select></label></div>'}
 function rowsTable(k,cols){const R=D[k]||[];return '<div class="scroll"><table class="nm-rt"><thead><tr>'+cols.map(c=>'<th>'+esc(c[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'
@@ -270,7 +277,7 @@ function goBack(){const v=STACK.pop();if(v)go(v,true)}
 function refresh(){/* المعاينة بس من غير ما نعيد رسم الخانات (عشان الكتابة ما تتقطعش) */
   clearTimeout(prevT);prevT=setTimeout(()=>{const p=$('.nm-paper');if(p){p.innerHTML=docHtml(kind,D,{draft:true});fitPaper()}
     const w=$$('.nm-words');if(w[0]){w[0].textContent=kind==='DP'?(N().n0(D.dp)+N().n0(D.tax)?'الإجمالي '+N().money(N().n0(D.dp)+N().n0(D.tax))+' ريال: '+N().words(N().n0(D.dp)+N().n0(D.tax)):''):has(D.amount)?N().words(D.amount,kind==='TR'?{cur:'ريال سعودي'}:{}):''}
-    const ck=$('.nm-chk');if(ck)ck.textContent=chkNote();saveDraft()},120)}
+    const ck=$('.nm-chk');if(ck)ck.textContent=chkNote();const iw=$('.nm-idw');if(iw){const e=idErr();iw.textContent=e||idOk();iw.classList.toggle('nm-warn',!!e)}saveDraft()},120)}
 function redraw(){saveDraft();const y=scrollY;draw();scrollTo(0,y)}
 
 /* الصفقات (متابعة المشاريع) للدفعة الأولى */
@@ -293,7 +300,7 @@ async function readSimah(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!
     if(r.date){const p=r.date.split('-');D.rep_date=p[2]+'-'+p[1]+'-'+p[0]}
     if(kind==='ES')D.liab=r.rows.map(x=>({lender:x.lender,type:x.type,status:x.status,rem:x.rem}));
     else D.liab_txt=r.rows.length?r.rows.length+' التزامات، المتبقي '+N().money(r.total,2)+' ريال':'لا يوجد';
-    D.simah={kind:r.kind,date:r.date,total:r.total};
+    D.simah={kind:r.kind,date:r.date,total:r.total,id:r.id||''};
     redraw();const mm=$('.nm-sm');
     mm.textContent='اتقرا '+(r.kind||'التقرير')+' بتاريخ '+(r.date||'—')+': '+r.rows.length+' التزام، الإجمالي '+N().money(r.total,2)+' ريال'+(r.totalReported!=null?' (التقرير: القائم '+N().money(r.totalReported,2)+' + المتعثر '+N().money(r.defaultReported||0,2)+')':'')+'. '+(r.warnings||[]).join(' ')+' راجع الجدول قبل الإصدار.'}
   catch(e){console.error('simah',e);m.textContent='ما قدرتش أقرا الملف ده. اتأكد إنه PDF من سمة، أو اكتب البيانات باليد.'}
@@ -302,13 +309,14 @@ async function readSimah(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!
 /* تعريف الراتب */
 async function readSal(inp){const f=inp.files&&inp.files[0],m=$('.nm-sm');if(!f)return;m.textContent='بقرا تعريف الراتب…';
   try{if(!window.SIMAH||!window.SIMAH.readSalary)throw new Error('no parser');const r=await window.SIMAH.readSalary(f);const M=N().money;
-    if(r.scanned){m.textContent='تعريف الراتب ده صورة ممسوحة ومفيهوش نص يتقري، اكتب جهة العمل والراتب باليد.';return}
+    if(r.scanned){D.sal_id='';D.sal_id_read='';redraw();$('.nm-sm').textContent='تعريف الراتب ده صورة ممسوحة ومفيهوش نص يتقري، اكتب جهة العمل والراتب ورقم الهوية اللي فيه باليد.';return}
     const want=kind==='DP'?'net':'gross',alt=want==='net'?'gross':'net',v=r[want]!=null?r[want]:r[alt];
-    if(r.employer)D.employer=r.employer;if(v!=null)D.salary=String(v);
+    if(r.employer)D.employer=r.employer;if(v!=null)D.salary=String(v);D.sal_id=r.id||'';D.sal_id_read=r.id||'';
     const F=r.found||{},lab={basic:'الأساسي',housing:'السكن',transport:'النقل',other:'بدلات أخرى',gross:'الإجمالي',net:'الصافي',gosi:'التأمينات'};
     const parts=Object.keys(lab).filter(k=>F[k]!=null).map(k=>lab[k]+' '+M(F[k]));
     const out=[];
     out.push(r.employer?'جهة العمل: '+r.employer+'.':'ما لقيتش جهة العمل، اكتبها باليد.');
+    out.push(r.id?'رقم الهوية في التعريف: '+r.id+'.':'ما لقيتش رقم الهوية في التعريف، اكتبه باليد في خانة «رقم الهوية في تعريف الراتب».');
     if(parts.length)out.push('اللي في التعريف: '+parts.join('، ')+'.');
     if(v==null)out.push('ما لقيتش الراتب، اكتبه باليد.');
     else{const nm=want==='net'?'صافي الراتب':'إجمالي الراتب';
@@ -334,11 +342,13 @@ function fillReply(){const t=$('textarea[data-a=reply]').value,r=N().parseReply(
 /* الإصدار */
 function missing(){const m=[];const req=kind==='TR'?[['requester','اسم مقدم الطلب'],['amount','المبلغ'],['purpose','الغرض']]:kind==='DP'?[['client','اسم العميل'],['dp','الدفعة الأولى']]:[['client','اسم العميل'],['amount','المبلغ']];
   for(const [k,l] of req)if(!has(D[k]))m.push(l);
+  if(kind!=='TR'){if(!has(D.nid))m.push('رقم الهوية');if(!has(D.sal_id))m.push('رقم الهوية في تعريف الراتب')}
   if(kind==='TR'){const A=cfg().accounts;if(!A.find(a=>a.k===D.from)||!A.find(a=>a.k===D.to))m.push('الحسابين');else if(D.from===D.to)m.push('حساب مختلف للتحويل')}
   return m}
 const braces=()=>docHtml(kind,D,{}).replace(/<style[\s\S]*?<\/style>/g,'').replace(/<[^>]+>/g,' ').match(/\{[^{}<>]+\}/g)||[];
 async function issue(btn){const msg=$('.nm-msg'),miss=missing();
   if(miss.length){msg.textContent='ناقص: '+miss.join('، ')+'.';return}
+  const ie=idErr();if(ie){msg.textContent=ie;return}
   const b=braces();if(b.length){msg.textContent='لسه فيه خانات بين {} ما اتملتش: '+[...new Set(b)].join('، ')+'. املاها أو امسحها قبل الإصدار.';return}
   const K=N().KINDS[kind],br=(cfg().branches.find(x=>x.k===D.branch)||{}).name||'';
   const d=modal('<h3>إصدار '+esc(K.name)+'</h3><p>هيتحجز رقم جديد للنموذج ده من التسلسل، ومش هيتمسح بعد كده. لو فيه غلط بعد الإصدار، ألغيه من السجل وطلّع غيره.</p>'
@@ -419,7 +429,7 @@ function wire(){
     if(a==='fill')return fillReply();
     if(a==='issue')return issue(b);
     if(a==='dpdf')return draftPdf(b);
-    if(a==='reset'){const d=modal('<h3>تبدأ نموذج فاضي؟</h3><p>البيانات اللي كتبتها في النموذج ده هتتمسح.</p><div class="tools"><button type="button" class="pri" data-a="y">ابدأ من جديد</button><button type="button" data-a="n">رجوع</button></div>');
+    if(a==='reset'){const d=modal('<h3>تفريغ النموذج؟</h3><p>كل الخانات اللي كتبتها في النموذج ده هتتمسح مرة واحدة.</p><div class="tools"><button type="button" class="pri" data-a="y">فرّغ النموذج</button><button type="button" data-a="n">رجوع</button></div>');
       d.addEventListener('click',ev=>{const k=ev.target.dataset&&ev.target.dataset.a;if(k==='y'){D=blank(kind);try{localStorage.removeItem(DKEY(kind))}catch(_){}d.close();draw()}if(k==='n')d.close()});return}
     if(a==='reload'){loadForms().then(draw);return}
     if(a==='xls'){const m=LF.m,x=$('.nm-xm');b.disabled=true;(async()=>{try{await save('سجل النماذج - '+(m?m.slice(5)+'-'+m.slice(0,4):'كل الشهور')+'.xlsx',exportMonth(m));if(x)x.textContent='اتنزل.'}catch(e){console.error(e);if(x)x.textContent='ما اتنزلش.'}finally{b.disabled=false}})();return}
