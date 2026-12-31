@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 window.SKINS=[['auto','موافقة (تلقائي)','فاتح بالنهار وغامق بالليل حسب الجهاز',['#f6f4ef','#fff','#b0843e','#0d7680']],
 ['light','موافقة فاتح','الألوان الأصلية للشركة',['#f6f4ef','#fff','#b0843e','#0d7680']],
@@ -43,6 +43,7 @@ try{applySkin(localStorage.getItem('moafqa-skin')||'auto')}catch(e){}
 <script src="live.js"></script>
 <link rel="stylesheet" href="extra.css">
 <link rel="stylesheet" href="pv.css">
+<link rel="stylesheet" href="nm.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
 /* VOICE work: a sales manager's money tool for Moafqa Real Estate, calm and exact
@@ -461,7 +462,7 @@ const app=document.getElementById('app');
 const $=id=>document.getElementById(id);
 let S={projects:[],units:[]},dirty=false,syncing=false,msg='',err='',pre=null,edit=false,fp='',fs='',ft='',fl='',q='',form=null,RO=true,ME=null,OWN=false,live=false;
 const hist=[];
-function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">${YT()}</a><a href="#pm" data-t="pm">متابعة المشاريع</a><a href="#tools" data-t="tools" hidden>أدوات المبيعات</a><a href="#mortgage" data-t="mortgage" hidden>حاسبة التمويل</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
+function layout(){app.innerHTML=`<nav class="tabs no-print"><div class="tabw"><a href="#" data-t="old">${YT()}</a><a href="#pm" data-t="pm">متابعة المشاريع</a><a href="#tools" data-t="tools" hidden>أدوات المبيعات</a><a href="#mortgage" data-t="mortgage" hidden>حاسبة التمويل</a><a href="#forms" data-t="forms" hidden>النماذج</a><a href="#log" data-t="log" class="own-only">سجل التعديلات</a><a href="#users" data-t="users" class="own-only">المستخدمين والصلاحيات</a></div><div class="skinw"><button type="button" class="x skinb" id="skb" aria-expanded="false" aria-controls="skp"><i></i>المظهر</button><div class="skinp" id="skp" hidden></div></div><div class="who" id="who"></div></nav><div id="v_old"><header class="band top"><div class="wrap">
 <div class="brand"><img src="${LOGO}" alt="موافقة العقارية MOAFQA REALSTATE"><div><h1>${YT()}</h1><p class="sub">موافقة العقارية. المرجع هو سعر 5% لضمان ربح المساهمين، وكل بيعة تُقارن به.</p></div></div>
 <p class="find" id="find"></p><p class="hint" id="hint"></p>
 <div class="kpis" id="kpis"></div></div></header>
@@ -503,14 +504,14 @@ ${EVP()?`<label>التصنيف<select id="ft"><option value="">كل التصني
 </div></section></div><div id="v_users" hidden><section class="band own-only" id="adm"><div class="wrap">
 <h2>المستخدمين والصلاحيات</h2>
 <p class="note">المدير: كل الصلاحيات وإدارة المستخدمين. المحرر: يسجّل البيع ويعدّل المشاريع والوحدات. المشاهد: عرض فقط.</p>
-<p class="note">أدوات المبيعات وحاسبة التمويل وتعديل نسب البنوك مقفولة على الكل غيرك، وبتفتحها لأي حد من هنا وبتتحفظ على طول. المشاهد بيشوف الأدوات للعرض بس، وتعديل النسب محتاج الحاسبة تكون مفتوحة له. اللي فاتح البرنامج يقفله ويفتحه تاني عشان التغيير يظهر عنده.</p>
-<div class="panel scroll"><table class="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>بيانات الصفقة</th><th>أدوات المبيعات</th><th>حاسبة التمويل</th><th>تعديل نسب البنوك</th><th>الحالة</th><th></th></tr></thead><tbody id="usr"></tbody></table></div>
+<p class="note">أدوات المبيعات وحاسبة التمويل وتعديل نسب البنوك والنماذج مقفولة على الكل غيرك، وبتفتحها لأي حد من هنا وبتتحفظ على طول. المشاهد بيشوف الأدوات للعرض بس، وتعديل النسب محتاج الحاسبة تكون مفتوحة له. اللي فاتح البرنامج يقفله ويفتحه تاني عشان التغيير يظهر عنده.</p>
+<div class="panel scroll"><table class="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>بيانات الصفقة</th><th>أدوات المبيعات</th><th>حاسبة التمويل</th><th>تعديل نسب البنوك</th><th>النماذج</th><th>الحالة</th><th></th></tr></thead><tbody id="usr"></tbody></table></div>
 <details id="nud"><summary>+ إضافة مستخدم</summary>
 <div class="fgrid" style="margin-top:8px"><label class="fld">الاسم<input id="nu_fn"></label><label class="fld">اسم المستخدم<input id="nu_un" autocomplete="off"></label>
 <label class="fld">الصلاحية<select id="nu_rl"><option value="viewer">مشاهد</option><option value="editor">محرر</option><option value="admin">مدير</option></select></label>
 <label class="fld">كلمة المرور<input id="nu_pw" type="password" autocomplete="new-password"></label></div>
 <div class="tools"><button type="button" class="pri" id="nu_go">إضافة المستخدم</button><span class="small" id="nu_m"></span></div></details>
-</div></section></div><div id="v_tools" hidden></div><div id="v_mortgage" hidden></div><div id="v_none" hidden><section class="band"><div class="wrap"><p class="note">مفيش صفحات ظاهرة لحسابك. كلّم صاحب البرنامج لو محتاج تشوف حاجة.</p></div></section></div>`;}
+</div></section></div><div id="v_tools" hidden></div><div id="v_mortgage" hidden></div><div id="v_forms" hidden></div><div id="v_none" hidden><section class="band"><div class="wrap"><p class="note">مفيش صفحات ظاهرة لحسابك. كلّم صاحب البرنامج لو محتاج تشوف حاجة.</p></div></section></div>`;}
 function renderFilters(){
   const ls=locs();$('flw').hidden=ls.length<2;if(fl&&!ls.includes(fl))fl='';
   $('fl').innerHTML='<option value="">كل المواقع</option>'+ls.map(l=>`<option${l===fl?' selected':''} value="${esc(l)}">${esc(l)}</option>`).join('');
@@ -780,12 +781,12 @@ addEventListener('beforeunload',e=>{if(dirty||syncing){e.preventDefault();e.retu
 /* ---------- المستخدمين وسجل التعديلات ---------- */
 let USERS=[];
 async function loadUsers(){
-  USERS=chk(await sb.from('profiles').select('id,username,full_name,role,active,see_deal,see_tools,see_calc,edit_rates').order('created_at'));
+  USERS=chk(await sb.from('profiles').select('id,username,full_name,role,active,see_deal,see_tools,see_calc,edit_rates,see_forms').order('created_at'));
   if(!OWN)return;
   $('usr').innerHTML=USERS.map(u=>`<tr data-u="${u.id}"><td><input class="ufn" value="${esc(u.full_name)}" aria-label="الاسم"></td><td>${esc(u.username)}</td>
 <td><select class="url" aria-label="الصلاحية">${Object.entries(RL).map(([k,v])=>`<option value="${k}"${k===u.role?' selected':''}>${v}</option>`).join('')}</select></td>
 <td>${u.role==='viewer'?`<select class="usd" aria-label="بيانات الصفقة"><option value="1"${u.see_deal!==false?' selected':''}>تظهر للعرض</option><option value="0"${u.see_deal===false?' selected':''}>مخفية</option></select>`:'<span class="small">بيشوفها ويعدّلها</span>'}</td>
-${OWN&&u.id===ME.id?'<td colspan="3"><span class="small">مفتوحة ليك دايمًا</span></td>':`<td><label class="uperm"><input type="checkbox" class="upm" data-k="see_tools"${u.see_tools===true?' checked':''}> مفتوحة</label></td><td><label class="uperm"><input type="checkbox" class="upm" data-k="see_calc"${u.see_calc===true?' checked':''}> مفتوحة</label></td><td><label class="uperm"><input type="checkbox" class="upm" data-k="edit_rates"${u.edit_rates===true?' checked':''}${u.see_calc===true?'':' disabled'}> مسموح</label></td>`}
+${OWN&&u.id===ME.id?'<td colspan="4"><span class="small">مفتوحة ليك دايمًا</span></td>':`<td><label class="uperm"><input type="checkbox" class="upm" data-k="see_tools"${u.see_tools===true?' checked':''}> مفتوحة</label></td><td><label class="uperm"><input type="checkbox" class="upm" data-k="see_calc"${u.see_calc===true?' checked':''}> مفتوحة</label></td><td><label class="uperm"><input type="checkbox" class="upm" data-k="edit_rates"${u.edit_rates===true?' checked':''}${u.see_calc===true?'':' disabled'}> مسموح</label></td><td><label class="uperm"><input type="checkbox" class="upm" data-k="see_forms"${u.see_forms===true?' checked':''}> مفتوحة</label></td>`}
 <td><select class="uac" aria-label="الحالة"><option value="1"${u.active?' selected':''}>نشط</option><option value="0"${u.active?'':' selected'}>موقوف</option></select></td>
 <td><button type="button" class="x usv">حفظ</button> <button type="button" class="x upw">تغيير كلمة المرور</button> <span class="small um"></span></td></tr>`).join('');
 }
@@ -894,21 +895,22 @@ async function start(){
   }catch(e){app.innerHTML=`<div class="loading">${esc(ar(e))}<br><button type="button" onclick="location.reload()">إعادة المحاولة</button></div>`;return}
   started=true;
   document.body.className=(RO?'ro ':'')+(ME.role==='admin'?'ad':'')+(OWN?' own':'');
-  layout();wire();window.__mcCtx={sb,ME,OWN};if(window.MC)window.MC.mount(window.__mcCtx);
+  layout();wire();window.__mcCtx={sb,ME,OWN};if(window.MC)window.MC.mount(window.__mcCtx);if(window.NM)window.NM.mount(window.__mcCtx);
   $('who').innerHTML=`<span>أهلًا <b>${esc(ME.full_name||ME.username)}</b></span><span class="rl ${ME.role}">${RL[ME.role]}</span><button type="button" id="mypw">تغيير كلمة المرور</button><button type="button" id="out">خروج</button>`;
   $('mypw').onclick=()=>pwDialog(null);
   $('out').onclick=async()=>{if(dirty||syncing)await sync();if(window.PM.busy())await window.PM.sync();await sb.auth.signOut();location.reload()};
   if(ME.role==='admin'){wireAdmin();if(OWN)loadUsers()}
   all();subscribe();
-  const TT={old:YT(),pm:'متابعة المشاريع',tools:'أدوات المبيعات',mortgage:'حاسبة التمويل',log:'سجل التعديلات',users:'المستخدمين والصلاحيات',none:'مفيش صفحات ظاهرة'};
-  const tab=()=>{const h=location.hash;let t=h.startsWith('#mortgage')?'mortgage':h.startsWith('#tools')?'tools':h.startsWith('#pm')?'pm':h.startsWith('#log')?'log':h.startsWith('#users')?'users':'old';
+  const TT={old:YT(),pm:'متابعة المشاريع',tools:'أدوات المبيعات',mortgage:'حاسبة التمويل',forms:'النماذج',log:'سجل التعديلات',users:'المستخدمين والصلاحيات',none:'مفيش صفحات ظاهرة'};
+  const tab=()=>{const h=location.hash;let t=h.startsWith('#forms')?'forms':h.startsWith('#mortgage')?'mortgage':h.startsWith('#tools')?'tools':h.startsWith('#pm')?'pm':h.startsWith('#log')?'log':h.startsWith('#users')?'users':'old';
     if((t==='log'||t==='users')&&!OWN)t='old';
     if(t==='mortgage'&&!(window.MC&&window.MC.can()))t='old';
     if(t==='tools'&&!(window.MC&&window.MC.canTools()))t='old';
+    if(t==='forms'&&!(window.NM&&window.NM.can()))t='old';
     {const FE=window.__feat;if(FE&&FE.hid(t))t=FE.first();}
     for(const k in TT)$('v_'+k).hidden=k!==t;
     for(const a of document.querySelectorAll('.tabs a'))a.classList.toggle('on',a.dataset.t===t&&!a.dataset.g);
-    document.title=TT[t]+' | موافقة العقارية';if(t==='pm')window.PM.show();if(t==='tools'&&window.PV)window.PV.show($('v_tools'),h);if(t==='mortgage')window.MC.show($('v_mortgage'));if(t==='log'){audN=LPG;loadAudit()}if(t==='users')loadUsers();scrollTo(0,0)};
+    document.title=TT[t]+' | موافقة العقارية';if(t==='pm')window.PM.show();if(t==='tools'&&window.PV)window.PV.show($('v_tools'),h);if(t==='mortgage')window.MC.show($('v_mortgage'));if(t==='forms'&&window.NM)window.NM.show($('v_forms'),h);if(t==='log'){audN=LPG;loadAudit()}if(t==='users')loadUsers();scrollTo(0,0)};
   {const key='moafqa-skin:'+ME.id;let cur;try{cur=localStorage.getItem(key)}catch(e){}cur=applySkin(cur||localStorage.getItem('moafqa-skin')||'auto');
    const pop=$('skp'),btn=$('skb');
    const draw=()=>{pop.innerHTML='<p>اختار شكل البرنامج. اختيارك بيتحفظ لحسابك على الجهاز ده.</p>'+SKINS.map(s=>`<button type="button" class="skino${s[0]===cur?' on':''}" data-k="${s[0]}"><span class="sw">${s[3].map(c=>`<b style="background:${c}"></b>`).join('')}</span><span>${s[1]}<small>${s[2]}</small></span></button>`).join('')};
@@ -936,5 +938,8 @@ if(!CFG.url||!CFG.key||/PUT_/.test(CFG.url+CFG.key))app.innerHTML='<div class="l
 <script src="msum.js"></script>
 <script src="mc.js"></script>
 <script src="pv.js"></script>
+<script src="nmdoc.js"></script>
+<script src="simah.js"></script>
+<script src="nm.js"></script>
 </body>
 </html>
