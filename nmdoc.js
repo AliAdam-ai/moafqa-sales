@@ -110,8 +110,8 @@ function body(kind,d,cfg,meta){
   cfg=cfg||{};meta=meta||{};const P=cfg.people||{};
   const br=(cfg.branches||[]).find(b=>b.k===d.branch)||(cfg.branches||[])[0]||{};
   const K=KINDS[kind];let h='';
-  h+='<header class="nmd-h"><img class="lg" src="'+(meta.logo||'logo.png')+'" alt="موافقة العقارية"><table class="meta" role="presentation"><tr><th>التاريخ:</th><td dir="ltr">'+(dmy(d.date||meta.date||isoToday(),'/')||'—')+'</td></tr>'
-    +'<tr><th>الرقم:</th><td dir="ltr">'+esc(meta.no||'— مسودة —')+'</td></tr></table></header>';
+  h+='<header class="nmd-h"><img class="lg" src="'+(meta.logo||'logo.png')+'" alt="موافقة العقارية"><div class="meta"><p><span>التاريخ:</span><b dir="ltr">'+(dmy(d.date||meta.date||isoToday(),'/')||'—')+'</b></p>'
+    +'<p><span>الرقم:</span><b dir="ltr">'+esc(meta.no||'— مسودة —')+'</b></p></div></header>';
   h+='<h1 class="nmd-t">'+esc(K.title)+'</h1>';
   if(kind!=='TR'&&has(P.ceo))h+='<p class="nmd-to">سعادة المدير التنفيذي / '+esc(P.ceo)+'</p>';
   if(kind==='ES'){
@@ -160,14 +160,16 @@ function body(kind,d,cfg,meta){
     +(meta.cancelled?'<div class="st">ملغي</div>':meta.draft?'<div class="st dr">مسودة</div>':'')+'</div>'}
 
 /* مقاس A4 = 794×1123 بكسل */
-const CSS=`.nmd{position:relative;width:794px;min-height:1122px;box-sizing:border-box;padding:24px 46px 12px;display:flex;flex-direction:column;background:#fff;color:#1f2328;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:13.5px;line-height:1.55;overflow:hidden;text-align:right;direction:rtl}
+const CSS=`:where(.nmd) table{width:auto;border-collapse:separate;margin:0}:where(.nmd) th,:where(.nmd) td{padding:0;border:0;text-align:inherit;vertical-align:top;background:none;font-size:inherit;color:inherit;white-space:normal}:where(.nmd) p{margin:0}
+.nmd{position:relative;width:794px;min-height:1122px;box-sizing:border-box;padding:24px 46px 12px;display:flex;flex-direction:column;background:#fff;color:#1f2328;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:13.5px;line-height:1.55;overflow:hidden;text-align:right;direction:rtl}
 .nmd *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}.nmd .in{position:relative;z-index:1;flex:1 0 auto}.nmd bdi{unicode-bidi:isolate}
 .nmd .wm{position:absolute;z-index:0;left:50%;top:50%;width:470px;transform:translate(-50%,-44%);opacity:.055;pointer-events:none}
 .nmd-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #ad823a;padding-bottom:8px;margin-bottom:10px}
 .nmd-h .lg{height:60px;width:auto;display:block}
-.nmd-h .meta{border-collapse:collapse;font-size:12.5px;line-height:1.75;white-space:nowrap;margin:0}
-.nmd-h .meta th{font-weight:400;color:#6b7178;text-align:right;padding:0 0 0 8px}
-.nmd-h .meta td{font-weight:700;color:#1f2328;text-align:right;padding:0;letter-spacing:0;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.nmd-h .meta{flex:none;font-size:12.5px;line-height:1.75;white-space:nowrap;margin:0;padding:0}
+.nmd-h .meta p{display:flex;align-items:baseline;gap:8px;margin:0;padding:0}
+.nmd-h .meta span{flex:none;width:44px;font-weight:400;color:#6b7178;text-align:right}
+.nmd-h .meta b{font-weight:700;color:#1f2328;letter-spacing:0;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
 .nmd-t{font-size:24px;font-weight:700;text-align:center;margin:0 0 2px;line-height:1.35}
 .nmd-to{text-align:center;margin:0 0 2px;font-size:14px;font-weight:500;color:#33383e}
 .nmd-s{display:flex;align-items:center;gap:9px;margin:9px 0 6px}
