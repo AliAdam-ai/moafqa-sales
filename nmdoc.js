@@ -110,9 +110,8 @@ function body(kind,d,cfg,meta){
   cfg=cfg||{};meta=meta||{};const P=cfg.people||{};
   const br=(cfg.branches||[]).find(b=>b.k===d.branch)||(cfg.branches||[])[0]||{};
   const K=KINDS[kind];let h='';
-  h+='<header class="nmd-h"><img class="lg" src="'+(meta.logo||'logo.png')+'" alt="موافقة العقارية"><div class="meta">'
-    +'<p><span>التاريخ:</span><b dir="ltr">'+(dmy(d.date||meta.date||isoToday(),'/')||'—')+'</b></p>'
-    +'<p><span>الرقم:</span><b dir="ltr">'+esc(meta.no||'— مسودة —')+'</b></p></div></header>';
+  h+='<header class="nmd-h"><img class="lg" src="'+(meta.logo||'logo.png')+'" alt="موافقة العقارية"><table class="meta" role="presentation"><tr><th>التاريخ:</th><td dir="ltr">'+(dmy(d.date||meta.date||isoToday(),'/')||'—')+'</td></tr>'
+    +'<tr><th>الرقم:</th><td dir="ltr">'+esc(meta.no||'— مسودة —')+'</td></tr></table></header>';
   h+='<h1 class="nmd-t">'+esc(K.title)+'</h1>';
   if(kind!=='TR'&&has(P.ceo))h+='<p class="nmd-to">سعادة المدير التنفيذي / '+esc(P.ceo)+'</p>';
   if(kind==='ES'){
@@ -166,8 +165,9 @@ const CSS=`.nmd{position:relative;width:794px;min-height:1122px;box-sizing:borde
 .nmd .wm{position:absolute;z-index:0;left:50%;top:50%;width:470px;transform:translate(-50%,-44%);opacity:.055;pointer-events:none}
 .nmd-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #ad823a;padding-bottom:8px;margin-bottom:10px}
 .nmd-h .lg{height:60px;width:auto;display:block}
-.nmd-h .meta{text-align:left;font-size:12.5px;line-height:1.75;white-space:nowrap}.nmd-h .meta p{margin:0}.nmd-h .meta span{margin-left:6px}
-.nmd-h .meta span{color:#6b7178}.nmd-h .meta b{font-weight:700;color:#1f2328;letter-spacing:.2px}
+.nmd-h .meta{border-collapse:collapse;font-size:12.5px;line-height:1.75;white-space:nowrap;margin:0}
+.nmd-h .meta th{font-weight:400;color:#6b7178;text-align:right;padding:0 0 0 8px}
+.nmd-h .meta td{font-weight:700;color:#1f2328;text-align:right;padding:0;letter-spacing:0;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
 .nmd-t{font-size:24px;font-weight:700;text-align:center;margin:0 0 2px;line-height:1.35}
 .nmd-to{text-align:center;margin:0 0 2px;font-size:14px;font-weight:500;color:#33383e}
 .nmd-s{display:flex;align-items:center;gap:9px;margin:9px 0 6px}
