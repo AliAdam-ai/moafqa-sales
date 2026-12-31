@@ -31,7 +31,7 @@ function loadDraft(k){try{const v=JSON.parse(localStorage.getItem(DKEY(k))||'nul
 /* ---------- الشكل ---------- */
 function docHtml(k,d,meta){return N().body(k,d,meta&&meta.cfg||cfg(),Object.assign({logo:'logo.png',mark:'nm-mark.png'},meta||{}))}
 let cssDone=false;function ensureCss(){if(cssDone)return;const s=document.createElement('style');s.id='nmd-css';s.textContent=N().CSS;document.head.appendChild(s);cssDone=true}
-function fitPaper(){$$('.nm-paper').forEach(p=>{const doc=p.firstElementChild;if(!doc)return;const k=Math.min(1,p.clientWidth/794);doc.style.transform='scale('+k+')';p.style.height=Math.ceil(Math.max(1123,doc.scrollHeight)*k)+'px'})}
+function fitPaper(){$$('.nm-paper').forEach(p=>{const doc=p.firstElementChild;if(!doc)return;try{shrinkCards(doc)}catch(e){}const k=Math.min(1,p.clientWidth/794);doc.style.transform='scale('+k+')';p.style.height=Math.ceil(Math.max(1123,doc.scrollHeight)*k)+'px'})}
 
 /* ---------- الإخراج: طباعة الصفحة نفسها PDF (نص حقيقي وخط البرنامج، زي نماذجك الأصلية) ---------- */
 const FONT_HREF='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap';
@@ -58,8 +58,12 @@ function lib(k){if(LIBS[k][2]())return Promise.resolve();return LOADED[k]||(LOAD
   s.onload=ok;s.onerror=()=>{delete LOADED[k];s.remove();no(new Error('lib '+k))};document.head.appendChild(s)}))}
 /* صفحة واحدة: لو المحتوى أطول من A4 بنضغط المسافات، وبعدين الخط شوية، وآخر حل بنصغّر الصفحة كلها. التذييل دايما تحت */
 const PH=1122;
+/* القيمة الطويلة في الخانة: بنصغّر خطها لحد ما تدخل في سطر واحد (لحد 12 بكسل)، ولو لسه طويلة بتنزل سطرين بخط 13.5 والخانة بتطول وصفها كله بنفس الطول */
+function shrinkCards(el){el.querySelectorAll('.nmd-c .v').forEach(v=>{v.style.fontSize='';let fs=parseFloat(getComputedStyle(v).fontSize)||15,n=0;
+  const one=()=>v.offsetHeight<=fs*1.45*1.35,f0=fs;while(!one()&&fs>12&&n<10){fs=Math.max(12,fs-0.75);v.style.fontSize=fs+'px';n++}
+  if(!one()){fs=Math.min(f0,13.5);v.style.fontSize=fs+'px'}})}
 function fit(el,useZoom){el.classList.remove('k1','k2');el.style.zoom='';el.style.minHeight='0';
-  const h=()=>Math.ceil(el.getBoundingClientRect().height/(parseFloat(el.style.zoom)||1));
+  const h=()=>{shrinkCards(el);return Math.ceil(el.getBoundingClientRect().height/(parseFloat(el.style.zoom)||1))};
   let z=1;if(h()>PH){el.classList.add('k1');if(h()>PH){el.classList.add('k2');if(h()>PH)z=PH/h()}}
   const nat=h();el.style.minHeight='';
   if(useZoom&&z<1){el.style.zoom=String(z);el.style.minHeight=Math.floor(PH/z)+'px';el.style.height=Math.floor(PH/z)+'px'}

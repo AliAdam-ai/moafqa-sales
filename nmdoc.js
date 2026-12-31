@@ -175,7 +175,7 @@ const CSS=`:where(.nmd) table{width:auto;border-collapse:separate;margin:0}:wher
 .nmd-s{display:flex;align-items:center;gap:9px;margin:9px 0 6px}
 .nmd-s .n{flex:none;width:25px;height:25px;border-radius:50%;background:#1f2328;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
 .nmd-s h2{margin:0;font-size:17.5px;font-weight:700;white-space:nowrap}.nmd-s .ln{flex:1;height:1px;background:#cfd3d7}
-.nmd-gt{width:calc(100% + 20px);margin:-6px -10px;border-collapse:separate;border-spacing:10px 6px;table-layout:fixed}.nmd-gt td{padding:0;vertical-align:top}
+.nmd-gt{width:calc(100% + 20px);margin:-6px -10px;border-collapse:separate;border-spacing:10px 6px;table-layout:fixed}.nmd-gt td{height:1px;padding:0;vertical-align:top}
 .nmd-c{position:relative;border:1.4px solid #d8dbdf;border-radius:8px;padding:5px 12px 6px;min-height:51px;height:100%;background:#fff}
 .nmd-c.w2{height:auto;min-height:54px;margin-top:6px}
 .nmd-c .l{display:block;font-size:11.5px;font-weight:700;color:#2a2f35;line-height:1.5}.nmd-c .vr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:1px}.nmd-c .v{display:block;font-size:15px;font-weight:700;line-height:1.45;min-width:0;overflow-wrap:anywhere}
@@ -203,7 +203,7 @@ const CSS=`:where(.nmd) table{width:auto;border-collapse:separate;margin:0}:wher
 .nmd-f b{color:#ad823a;font-weight:700}
 
 .nmd .st{position:absolute;z-index:2;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-24deg);font-size:120px;font-weight:700;color:rgba(200,30,30,.16);border:8px solid rgba(200,30,30,.16);border-radius:18px;padding:0 40px;pointer-events:none}
-.nmd.k1 .nmd-s{margin:6px 0 5px}.nmd.k1 .nmd-c{height:47px;padding-top:3px}.nmd.k1 .nmd-tb td{padding:2px 12px}.nmd.k1 .nmd-note{padding:5px 14px;margin-top:6px}.nmd.k1 .nmd-ap td{height:54px}.nmd.k1 .nmd-h .lg{height:54px}
+.nmd.k1 .nmd-s{margin:6px 0 5px}.nmd.k1 .nmd-c{min-height:47px;padding-top:3px}.nmd.k1 .nmd-tb td{padding:2px 12px}.nmd.k1 .nmd-note{padding:5px 14px;margin-top:6px}.nmd.k1 .nmd-ap td{height:54px}.nmd.k1 .nmd-h .lg{height:54px}
 .nmd.k2{font-size:12.5px}.nmd.k2 .nmd-tb{font-size:12px}.nmd.k2 .nmd-c .v{font-size:14px}.nmd.k2 .nmd-note,.nmd.k2 .nmd-g li{font-size:12.5px;line-height:1.55}.nmd.k2 .nmd-t{font-size:22px}
 .nmd-f span{white-space:nowrap}
 .nmd-note+.nmd-gt,.nmd-note+.nmd-tb,.nmd-note+.nmd-acc{margin-top:4px}.nmd-note+.nmd-gt{margin-top:2px}
